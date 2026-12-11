@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Pantry Ticket Kiosk</title>
+<style>
+  :root { --bg:#f6f4ef; --ink:#1d1d1b; --muted:#6b6860; --ok:#1f7a4d; --warn:#b26b00; --stop:#9b2c2c; --card:#ffffff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+  body { display:flex; flex-direction:column; user-select:none; overflow:hidden; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; font-size:20px; color:var(--muted); }
+  #corner { position:fixed; top:0; left:0; width:70px; height:70px; z-index:5; }
+  #org { font-weight:600; color:var(--ink); }
+  main { flex:1; display:flex; align-items:center; justify-content:center; padding:0 24px 24px; }
+  .screen { display:none; width:100%; max-width:1100px; text-align:center; }
+  .screen.on { display:block; }
+  .l1 { font-size:56px; font-weight:700; line-height:1.15; }
+  .l2 { font-size:40px; font-weight:600; line-height:1.2; margin-top:10px; }
+  .l3 { font-size:40px; font-weight:600; line-height:1.2; margin-top:10px; }
+  .small { font-size:22px; color:var(--muted); margin-top:28px; line-height:1.5; }
+  .num { font-size:220px; font-weight:800; line-height:1; margin:10px 0 6px; letter-spacing:-4px; }
+  .badge { display:inline-block; padding:8px 18px; border-radius:999px; font-size:22px; font-weight:600; color:#fff; margin-bottom:18px; }
+  #s-ok .badge { background:var(--ok); }
+  #s-dup .badge { background:var(--warn); }
+  #s-closed .badge { background:var(--stop); }
+  #s-ok .num { color:var(--ok); }
+  #s-dup .num { color:var(--warn); }
+  .arrow { font-size:90px; margin-top:20px; animation:bob 1.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(14px)} }
+  .btn { font-size:26px; padding:16px 28px; border-radius:14px; border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; margin:8px; }
+  .btn.primary { background:var(--ink); color:#fff; }
+  #nocardBtn { margin-top:36px; font-size:22px; border-color:var(--muted); color:var(--muted); }
+  footer { padding:8px 24px; font-size:15px; color:var(--muted); display:flex; justify-content:space-between; }
+  #printerDot::before { content:"●"; margin-right:6px; }
+  #printerDot.ok::before { color:var(--ok); }
+  #printerDot.no::before { color:var(--stop); }
+  /* admin */
+  #admin { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; padding:30px; overflow:auto; z-index:10; user-select:text; }
+  #admin.on { display:flex; }
+  .panel { background:#fff; border-radius:16px; padding:24px 28px; width:100%; max-width:900px; font-size:17px; }
+  .panel h2 { margin:0 0 12px; font-size:24px; }
+  .panel h3 { margin:22px 0 8px; font-size:19px; }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:8px 0; }
+  .row label { min-width:220px; color:var(--muted); }
+  .panel input[type=text], .panel input[type=time], .panel input[type=number], .panel input[type=password] { font-size:17px; padding:8px 10px; border:1px solid #bbb; border-radius:8px; }
+  .panel .btn { font-size:17px; padding:9px 16px; margin:0; border-width:1px; }
+  table { border-collapse:collapse; width:100%; margin-top:6px; font-size:16px; }
+  th,td { border-bottom:1px solid #e5e2da; padding:6px 8px; text-align:left; }
+  .note { color:var(--muted); font-size:15px; line-height:1.5; }
+  #pinBox { text-align:center; }
+  #pinBox input { font-size:28px; width:200px; text-align:center; letter-spacing:6px; }
+  canvas { display:none; }
+  #printArea { display:none; }
+  @media print {
+    @page { margin: 8mm; }
+    body > *:not(#printArea) { display:none !important; }
+    html, body { background:#fff; height:auto; overflow:visible; display:block; }
+    #printArea { display:block; width:58mm; margin:0 auto; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+    #printArea .p-org { font-size:10pt; font-weight:700; }
+    #printArea .p-date { font-size:8pt; margin-top:0.5mm; }
+    #printArea hr { border:0; border-top:1pt solid #000; margin:1.5mm 0; }
+    #printArea .p-num { font-size:54pt; font-weight:800; line-height:1; margin:1mm 0; }
+    #printArea .p-lbl { font-size:9pt; font-weight:600; }
+    #printArea .p-foot { font-size:7.5pt; font-weight:600; margin-top:1.5mm; }
+  }
+</style>
+</head>
+<body>
+<div id="corner" title=""></div>
+<header>
+  <div id="org">Food Pantry</div>
+  <div id="clock"></div>
+</header>
+
+<main>
+  <!-- idle: scan your card -->
+  <section class="screen on" id="s-idle">
+    <div class="l1">Please scan your food bank card</div>
+    <div class="l2">Escanee su tarjeta del banco de comida</div>
+    <div class="l3">푸드뱅크 카드를 스캔해 주세요</div>
+    <div class="arrow">⬇</div>
+    <div class="small">One number per household · Un número por familia · 한 가정에 번호 하나</div>
+    <button class="btn" id="nocardBtn">No card? · ¿No tiene tarjeta? · 카드가 없으신가요?</button>
+  </section>
+
+  <!-- before opening -->
+  <section class="screen" id="s-before">
+    <div class="badge" style="background:var(--muted)">Not open yet</div>
+    <div class="l1">Numbers start at <span class="openTxt"></span></div>
+    <div class="l2">Los números se entregan desde las <span class="openTxt"></span></div>
+    <div class="l3"><span class="openTxtKo"></span>부터 번호표가 나옵니다</div>
+    <div class="small">Please come back then. · Por favor regrese a esa hora. · 그때 다시 와 주세요.</div>
+  </section>
+
+  <!-- after closing -->
+  <section class="screen" id="s-closed">
+    <div class="badge">Closed</div>
+    <div class="l1">Numbers are closed for today</div>
+    <div class="l2">Ya no se entregan números hoy</div>
+    <div class="l3">오늘 번호표 배부는 끝났습니다</div>
+    <div class="small">Please see a volunteer. · Hable con un voluntario. · 봉사자에게 문의해 주세요.</div>
+  </section>
+
+  <!-- number issued -->
+  <section class="screen" id="s-ok">
+    <div class="badge">Your number · Su número · 내 번호</div>
+    <div class="num" id="okNum">0</div>
+    <div class="l2" id="okMsgEn">Please take your ticket</div>
+    <div class="l3" id="okMsgEs">Tome su boleto</div>
+    <div class="l3" id="okMsgKo">번호표를 가져가세요</div>
+    <div class="small">We call 5 numbers at a time. · Llamamos 5 números a la vez. · 5명씩 번호를 부릅니다.</div>
+  </section>
+
+  <!-- duplicate scan -->
+  <section class="screen" id="s-dup">
+    <div class="badge">Already issued · Ya tiene número · 이미 받음</div>
+    <div class="l2">This card already has a number today</div>
+    <div class="num" id="dupNum">0</div>
+    <div class="l3">Esta tarjeta ya tiene número hoy</div>
+    <div class="l3">이 카드는 오늘 이미 번호를 받았습니다</div>
+  </section>
+
+  <!-- no card confirm -->
+  <section class="screen" id="s-nocard">
+    <div class="l2">If you have a food bank card, please scan it.</div>
+    <div class="l3">Si tiene tarjeta, por favor escanéela.</div>
+    <div class="l3">카드가 있으시면 카드를 스캔해 주세요.</div>
+    <div style="margin-top:36px">
+      <button class="btn primary" id="nocardYes">I have no card — get a number<br><span style="font-size:20px">No tengo tarjeta · 카드가 없어요</span></button>
+      <button class="btn" id="nocardBack">Back · Volver · 뒤로</button>
+    </div>
+  </section>
+
+  <!-- message -->
+  <section class="screen" id="s-msg">
+    <div class="l2" id="msgEn"></div>
+    <div class="l3" id="msgEs"></div>
+    <div class="l3" id="msgKo"></div>
+  </section>
+</main>
+
+<footer>
+  <span id="printerDot" class="no"></span>
+  <span id="countTxt"></span>
+</footer>
+
+<!-- admin panel -->
+<div id="admin">
+  <div class="panel">
+    <div id="pinBox">
+      <h2>Staff only</h2>
+      <p class="note">Enter PIN</p>
+      <input type="password" id="pinInput" inputmode="numeric" autocomplete="off">
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn primary" id="pinOk">OK</button>
+        <button class="btn" id="pinCancel">Cancel</button>
+      </div>
+      <p class="note" id="pinErr"></p>
+    </div>
+
+    <div id="adminBody" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <h2>Kiosk settings</h2>
+        <button class="btn primary" id="adminClose">Close</button>
+      </div>
+
+      <h3>Printer</h3>
+      <div class="row">
+        <span id="printerInfo" class="note">Not connected</span>
+      </div>
+      <div class="row">
+        <button class="btn" id="connectBtn">Connect USB printer</button>
+        <button class="btn" id="testBtn">Test print</button>
+        <button class="btn" id="fsBtn">Full screen</button>
+      </div>
+      <div class="row">
+        <label>Print mode</label>
+        <select id="setMode" style="font-size:17px;padding:6px">
+          <option value="system">Regular printer (this computer's printers)</option>
+          <option value="raster">USB receipt printer (direct, all languages)</option>
+          <option value="text">USB receipt printer (text only, if the above fails)</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>Paper width (dots)</label>
+        <input type="number" id="setWidth" min="300" max="640" step="8">
+        <span class="note">80 mm paper: 576 · 58 mm paper: 384</span>
+      </div>
+
+      <h3>Hours and rules</h3>
+      <div class="row"><label>Name on ticket</label><input type="text" id="setOrg" size="30"></div>
+      <div class="row"><label>Numbers start at</label><input type="time" id="setOpen"></div>
+      <div class="row"><label>Numbers stop at</label><input type="time" id="setClose"></div>
+      <div class="row"><label>"No card" button</label>
+        <select id="setNoCard" style="font-size:17px;padding:6px"><option value="1">Show</option><option value="0">Hide</option></select>
+      </div>
+      <div class="row"><label>Staff PIN</label><input type="text" id="setPin" size="8"></div>
+      <div class="row"><button class="btn primary" id="saveBtn">Save settings</button><span class="note" id="saveNote"></span></div>
+
+      <h3>Today</h3>
+      <div class="row">
+        <button class="btn" id="issueBtn">Issue a number by hand</button>
+        <button class="btn" id="resetBtn">Clear today's list</button>
+      </div>
+      <p class="note">Only today's list is kept on this device. Older days are deleted automatically.</p>
+      <table>
+        <thead><tr><th>No.</th><th>Time</th><th>Card</th><th></th></tr></thead>
+        <tbody id="todayRows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<canvas id="cv"></canvas>
+<div id="printArea">
+  <div class="p-org" id="pOrg"></div>
+  <hr>
+  <div class="p-lbl">Your Number</div>
+  <div class="p-num" id="pNum"></div>
+  <div class="p-foot">Valid today only</div>
+  <div class="p-date" id="pDate"></div>
+</div>
+
+<script>
+(() => {
+  // ---------- settings ----------
+  const DEFAULTS = { org: "Hana Food Pantry", open: "10:00", close: "14:00", noCard: "1", pin: "2580", mode: "system", width: 576 };
+  const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("kiosk-settings") || "{}"));
+  if (S.org === "UFIC Food Pantry") S.org = DEFAULTS.org;   // earlier test name
+  const saveSettings = () => localStorage.setItem("kiosk-settings", JSON.stringify(S));
+
+  // ---------- day data (today only) ----------
+  const pad = n => String(n).padStart(2, "0");
+  const todayKey = () => { const d = new Date(); return `kiosk-day-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+  function purgeOldDays() {
+    const keep = todayKey();
+    Object.keys(localStorage).forEach(k => { if (k.startsWith("kiosk-day-") && k !== keep) localStorage.removeItem(k); });
+  }
+  function loadDay() { return JSON.parse(localStorage.getItem(todayKey()) || '{"next":1,"issued":[]}'); }
+  function saveDay(d) { localStorage.setItem(todayKey(), JSON.stringify(d)); }
+
+  // ---------- time helpers ----------
+  const toMin = hhmm => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const fmt12 = hhmm => { let [h, m] = hhmm.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${pad(m)} ${ap}`; };
+  const fmtKo = hhmm => { let [h, m] = hhmm.split(":").map(Number); const ap = h >= 12 ? "오후" : "오전"; h = h % 12 || 12; return `${ap} ${h}시` + (m ? ` ${m}분` : ""); };
+  const timeNow = () => { const d = new Date(); return fmt12(`${d.getHours()}:${pad(d.getMinutes())}`); };
+  const dateLong = () => new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  function phase() { const n = nowMin(); if (n < toMin(S.open)) return "before"; if (n >= toMin(S.close)) return "closed"; return "open"; }
+
+  // ---------- screens ----------
+  const $ = id => document.getElementById(id);
+  let backTimer = null;
+  function show(id, ms) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    clearTimeout(backTimer);
+    if (ms) backTimer = setTimeout(home, ms);
+  }
+  function home() {
+    const a = document.activeElement;
+    if (a && a.blur && !$("admin").contains(a)) a.blur();
+    const p = phase();
+    show(p === "open" ? "s-idle" : p === "before" ? "s-before" : "s-closed");
+  }
+  function message(en, es, ko, ms = 5000) { $("msgEn").textContent = en; $("msgEs").textContent = es; $("msgKo").textContent = ko; show("s-msg", ms); }
+  function refreshStatic() {
+    $("org").textContent = S.org;
+    document.querySelectorAll(".openTxt").forEach(e => e.textContent = fmt12(S.open));
+    document.querySelectorAll(".openTxtKo").forEach(e => e.textContent = fmtKo(S.open));
+    $("nocardBtn").style.display = S.noCard === "1" ? "" : "none";
+    const d = loadDay();
+    $("countTxt").textContent = `Today: ${d.issued.length} issued`;
+  }
+  setInterval(() => {
+    $("clock").textContent = `${dateLong()} · ${timeNow()}`;
+    // move between before / open / closed on its own
+    if ($("admin").classList.contains("on")) return;   // never touch the screen while staff settings are open
+    const cur = document.querySelector(".screen.on").id;
+    if (["s-idle", "s-before", "s-closed"].includes(cur)) home();
+  }, 1000);
+
+  // ---------- issuing ----------
+  let busy = false;
+  async function issue(card) {
+    if (busy) return;
+    if (phase() !== "open" && card !== "STAFF") {
+      if (phase() === "before") show("s-before", 6000); else show("s-closed", 6000);
+      return;
+    }
+    const d = loadDay();
+    if (card !== "NO CARD" && card !== "STAFF") {
+      const prev = d.issued.find(x => x.card === card);
+      if (prev) { $("dupNum").textContent = prev.n; show("s-dup", 7000); return; }
+    }
+    busy = true;
+    const n = d.next++;
+    const t = timeNow();
+    d.issued.push({ n, card, t });
+    saveDay(d);
+    refreshStatic();
+    $("okNum").textContent = n;
+    const printed = await printTicket(n, t);
+    if (printed) {
+      $("okMsgEn").textContent = "Please take your ticket"; $("okMsgEs").textContent = "Tome su boleto"; $("okMsgKo").textContent = "번호표를 가져가세요";
+    } else {
+      $("okMsgEn").textContent = "Please remember your number"; $("okMsgEs").textContent = "Recuerde su número"; $("okMsgKo").textContent = "번호를 기억해 주세요";
+    }
+    show("s-ok", printed ? 7000 : 12000);
+    busy = false;
+    renderToday();
+  }
+
+  // ---------- barcode scanner (keyboard wedge) ----------
+  // Scanners type fast and end with Enter (or Tab). Slow human typing is ignored.
+  let buf = "", lastKey = 0;
+  document.addEventListener("keydown", e => {
+    if ($("admin").classList.contains("on")) return;
+    const now = performance.now();
+    if (now - lastKey > 250) buf = "";
+    lastKey = now;
+    if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      const code = buf.trim().toUpperCase();
+      buf = "";
+      if (code.length >= 3) issue(code);
+      return;
+    }
+    if (e.key.length === 1) buf += e.key;
+  });
+
+  // ---------- no card ----------
+  $("nocardBtn").onclick = () => show("s-nocard", 20000);
+  $("nocardBack").onclick = home;
+  $("nocardYes").onclick = () => issue("NO CARD");
+
+  // ---------- ticket image ----------
+  function drawTicket(n, t) {
+    const W = Number(S.width) || 576, cv = $("cv"), H = 420;
+    cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#000"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    const F = 'system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+    let y = 0;
+    const line = (txt, size, weight = 400, gap = 6) => { c.font = `${weight} ${size}px ${F}`; y += size + gap; c.fillText(txt, W / 2, y); };
+    line(S.org, 28, 700, 6);
+    y += 10; c.fillRect(W * 0.12, y, W * 0.76, 2); y += 2;
+    line("Your Number", 22, 600, 12);
+    let size = 160; c.font = `800 ${size}px ${F}`;
+    while (c.measureText(String(n)).width > W * 0.8 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
+    y += size * 0.9; c.fillText(String(n), W / 2, y); y += 4;
+    line("Valid today only", 22, 600, 14);
+    line(`${dateLong()}  ${t}`, 18, 400, 6);
+    const usedH = Math.min(H, Math.ceil(y + 14));
+    return c.getImageData(0, 0, W, usedH);
+  }
+  function rasterBytes(img) {
+    // ESC/POS GS v 0 raster, sent in bands
+    const W = img.width, H = img.height, bpr = Math.ceil(W / 8), out = [];
+    const BAND = 128;
+    for (let y0 = 0; y0 < H; y0 += BAND) {
+      const h = Math.min(BAND, H - y0);
+      out.push(0x1d, 0x76, 0x30, 0x00, bpr & 0xff, bpr >> 8, h & 0xff, h >> 8);
+      for (let y = y0; y < y0 + h; y++) {
+        for (let bx = 0; bx < bpr; bx++) {
+          let b = 0;
+          for (let k = 0; k < 8; k++) {
+            const x = bx * 8 + k;
+            if (x < W) {
+              const i = (y * W + x) * 4;
+              const lum = 0.299 * img.data[i] + 0.587 * img.data[i + 1] + 0.114 * img.data[i + 2];
+              if (lum < 140) b |= 0x80 >> k;
+            }
+          }
+          out.push(b);
+        }
+      }
+    }
+    return out;
+  }
+  function textBytes(n, t) {
+    const enc = s => Array.from(s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e\n]/g, "")).map(ch => ch.charCodeAt(0));
+    const b = [];
+    const push = (...a) => b.push(...a);
+    push(0x1b, 0x40, 0x1b, 0x61, 0x01);              // init, center
+    push(0x1b, 0x45, 0x01, ...enc(S.org + "\n"), 0x1b, 0x45, 0x00);
+    push(...enc(`${dateLong()}  ${t}\n\n`));
+    push(...enc("Your Number\n"));
+    push(0x1d, 0x21, 0x66, ...enc(String(n) + "\n"), 0x1d, 0x21, 0x00); // 7x size
+    push(...enc("\nValid today only\n"));
+    return b;
+  }
+
+  // ---------- WebUSB printer ----------
+  let dev = null, epOut = null;
+  function setPrinterUi() {
+    if (S.mode === "system") {
+      $("printerDot").className = "ok"; $("printerDot").textContent = "Regular printer mode";
+      $("printerInfo").textContent = "Uses this computer's printer through the print window.";
+      return;
+    }
+    const ok = !!(dev && epOut);
+    $("printerDot").className = ok ? "ok" : "no";
+    $("printerDot").textContent = ok ? "USB receipt printer ready" : "USB receipt printer not connected";
+    $("printerInfo").textContent = ok ? `Connected: ${dev.manufacturerName || ""} ${dev.productName || ""}`.trim() : (navigator.usb ? "Not connected" : "This browser cannot use USB printers (use Chrome).");
+  }
+  async function openDevice(d) {
+    await d.open();
+    if (d.configuration === null) await d.selectConfiguration(1);
+    let found = null;
+    for (const iface of d.configuration.interfaces) {
+      for (const alt of iface.alternates) {
+        const ep = alt.endpoints.find(e => e.direction === "out" && e.type === "bulk");
+        if (ep && (!found || alt.interfaceClass === 7)) found = { iface, alt, ep };
+      }
+    }
+    if (!found) throw new Error("No printer output found on this USB device.");
+    await d.claimInterface(found.iface.interfaceNumber);
+    if (found.iface.alternates.length > 1) await d.selectAlternateInterface(found.iface.interfaceNumber, found.alt.alternateSetting);
+    dev = d; epOut = found.ep.endpointNumber;
+    setPrinterUi();
+  }
+  async function autoConnect() {
+    // Only look for a USB receipt printer in the USB modes. Inside previews/iframes USB is blocked; stay quiet.
+    if (!navigator.usb || S.mode === "system") { setPrinterUi(); return; }
+    try { const list = await navigator.usb.getDevices(); if (list.length) await openDevice(list[0]); } catch (e) { /* USB not allowed here */ }
+    setPrinterUi();
+  }
+  if (navigator.usb) {
+    navigator.usb.addEventListener("connect", e => { if (!dev) openDevice(e.device).catch(err => console.warn(err)); });
+    navigator.usb.addEventListener("disconnect", e => { if (dev && e.device === dev) { dev = null; epOut = null; setPrinterUi(); } });
+  }
+  async function send(bytes) {
+    const u8 = new Uint8Array(bytes);
+    const CH = 4096;
+    for (let i = 0; i < u8.length; i += CH) await dev.transferOut(epOut, u8.slice(i, i + CH));
+  }
+  function systemPrint(n, t) {
+    $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${t}`; $("pNum").textContent = n;
+    setTimeout(() => window.print(), 400);   // let the number show on screen first
+    return true;
+  }
+  async function printTicket(n, t) {
+    if (S.mode === "system") return systemPrint(n, t);
+    if (!dev || !epOut) return false;
+    try {
+      let bytes;
+      if (S.mode === "text") bytes = textBytes(n, t);
+      else bytes = [0x1b, 0x40, ...rasterBytes(drawTicket(n, t))];
+      bytes.push(0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x00); // feed + cut
+      await send(bytes);
+      return true;
+    } catch (e) {
+      console.warn(e); dev = null; epOut = null; setPrinterUi(); return false;
+    }
+  }
+
+  // ---------- admin ----------
+  let taps = 0, tapTimer = null;
+  function openAdmin() { $("admin").classList.add("on"); $("pinBox").style.display = ""; $("adminBody").style.display = "none"; $("pinErr").textContent = ""; $("pinInput").value = ""; setTimeout(() => $("pinInput").focus(), 50); }
+  $("corner").onclick = () => { taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => taps = 0, 2000); if (taps >= 5) { taps = 0; openAdmin(); } };
+  document.addEventListener("keydown", e => { if (e.ctrlKey && e.shiftKey && (e.key === "A" || e.key === "a")) { e.preventDefault(); openAdmin(); } });
+  $("pinCancel").onclick = () => $("admin").classList.remove("on");
+  const tryPin = () => {
+    if ($("pinInput").value === String(S.pin)) { $("pinBox").style.display = "none"; $("adminBody").style.display = ""; fillAdmin(); }
+    else $("pinErr").textContent = "Wrong PIN";
+  };
+  $("pinOk").onclick = tryPin;
+  $("pinInput").addEventListener("keydown", e => { if (e.key === "Enter") tryPin(); });
+  $("adminClose").onclick = () => { $("admin").classList.remove("on"); home(); };
+  function fillAdmin() {
+    $("setOrg").value = S.org; $("setOpen").value = S.open; $("setClose").value = S.close;
+    $("setNoCard").value = S.noCard; $("setPin").value = S.pin; $("setMode").value = S.mode; $("setWidth").value = S.width;
+    $("saveNote").textContent = ""; setPrinterUi(); renderToday();
+  }
+  $("saveBtn").onclick = () => {
+    S.org = $("setOrg").value.trim() || DEFAULTS.org; S.open = $("setOpen").value || DEFAULTS.open; S.close = $("setClose").value || DEFAULTS.close;
+    S.noCard = $("setNoCard").value; S.pin = $("setPin").value.trim() || DEFAULTS.pin; S.mode = $("setMode").value; S.width = Number($("setWidth").value) || 576;
+    saveSettings(); refreshStatic(); setPrinterUi(); $("saveNote").textContent = "Saved.";
+  };
+  $("setMode").onchange = () => { S.mode = $("setMode").value; saveSettings(); setPrinterUi(); autoConnect(); $("saveNote").textContent = "Print mode saved."; };
+  $("connectBtn").onclick = async () => {
+    if (!navigator.usb) { alert("Open this page in Chrome to use a USB printer."); return; }
+    try { const d = await navigator.usb.requestDevice({ filters: [] }); await openDevice(d); }
+    catch (e) { $("printerInfo").textContent = "Could not connect: " + e.message; }
+  };
+  $("testBtn").onclick = async () => {
+    S.mode = $("setMode").value;
+    if (S.mode === "system") {
+      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0";
+      $("printerInfo").textContent = "Opening the print window…";
+      window.print();
+      $("printerInfo").textContent = "If no print window opened, make sure this page is open in Google Chrome.";
+      return;
+    }
+    const ok = await printTicket(0, timeNow());
+    $("printerInfo").textContent = ok ? "Test ticket sent." : "Printer not connected, or printing failed.";
+  };
+  $("fsBtn").onclick = () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  $("issueBtn").onclick = async () => { $("admin").classList.remove("on"); await issue("STAFF"); };
+  $("resetBtn").onclick = () => { if (confirm("Clear today's list and start again from 1?")) { localStorage.removeItem(todayKey()); refreshStatic(); renderToday(); } };
+  function renderToday() {
+    const d = loadDay(), tb = $("todayRows");
+    tb.innerHTML = "";
+    d.issued.slice().reverse().forEach(x => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${x.n}</td><td>${x.t}</td><td></td><td><button class="btn">Reprint</button></td>`;
+      tr.children[2].textContent = x.card;
+      tr.querySelector("button").onclick = () => printTicket(x.n, x.t);
+      tb.appendChild(tr);
+    });
+  }
+
+  // ---------- keep screen on ----------
+  async function wake() { try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {} }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); });
+
+  // ---------- start ----------
+  purgeOldDays();
+  setInterval(purgeOldDays, 60 * 60 * 1000);
+  refreshStatic();
+  home();
+  autoConnect();
+  wake();
+  window.__kiosk = { issue, drawTicket, rasterBytes, textBytes, S };
+})();
+</script>
+</body>
+</html>
