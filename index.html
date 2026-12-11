@@ -16,22 +16,22 @@
   main { flex:1; display:flex; align-items:center; justify-content:center; padding:0 24px 24px; }
   .screen { display:none; width:100%; max-width:1100px; text-align:center; }
   .screen.on { display:block; }
-  .l1 { font-size:56px; font-weight:700; line-height:1.15; }
-  .l2 { font-size:40px; font-weight:600; line-height:1.2; margin-top:10px; }
-  .l3 { font-size:40px; font-weight:600; line-height:1.2; margin-top:10px; }
-  .small { font-size:22px; color:var(--muted); margin-top:28px; line-height:1.5; }
-  .num { font-size:220px; font-weight:800; line-height:1; margin:10px 0 6px; letter-spacing:-4px; }
+  .l1 { font-size:50px; font-weight:700; line-height:1.15; }
+  .l2 { font-size:34px; font-weight:600; line-height:1.2; margin-top:8px; }
+  .l3 { font-size:34px; font-weight:600; line-height:1.2; margin-top:8px; }
+  .small { font-size:20px; color:var(--muted); margin-top:22px; line-height:1.5; }
+  .num { font-size:190px; font-weight:800; line-height:1; margin:10px 0 6px; letter-spacing:-4px; }
   .badge { display:inline-block; padding:8px 18px; border-radius:999px; font-size:22px; font-weight:600; color:#fff; margin-bottom:18px; }
   #s-ok .badge { background:var(--ok); }
   #s-dup .badge { background:var(--warn); }
   #s-closed .badge { background:var(--stop); }
   #s-ok .num { color:var(--ok); }
   #s-dup .num { color:var(--warn); }
-  .arrow { font-size:90px; margin-top:20px; animation:bob 1.4s ease-in-out infinite; }
+  .arrow { font-size:64px; margin-top:12px; animation:bob 1.4s ease-in-out infinite; }
   @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(14px)} }
   .btn { font-size:26px; padding:16px 28px; border-radius:14px; border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; margin:8px; }
   .btn.primary { background:var(--ink); color:#fff; }
-  #nocardBtn { margin-top:36px; font-size:22px; border-color:var(--muted); color:var(--muted); }
+  #nocardBtn { margin-top:22px; font-size:22px; border-color:var(--muted); color:var(--muted); }
   footer { padding:8px 24px; font-size:15px; color:var(--muted); display:flex; justify-content:space-between; }
   #printerDot::before { content:"●"; margin-right:6px; }
   #printerDot.ok::before { color:var(--ok); }
@@ -79,10 +79,11 @@
   <section class="screen on" id="s-idle">
     <div class="l1">Please scan your food bank card</div>
     <div class="l2">Escanee su tarjeta del banco de comida</div>
+    <div class="l3">Խնդրում ենք սկանավորել ձեր սննդի բանկի քարտը</div>
     <div class="l3">푸드뱅크 카드를 스캔해 주세요</div>
     <div class="arrow">⬇</div>
-    <div class="small">One number per household · Un número por familia · 한 가정에 번호 하나</div>
-    <button class="btn" id="nocardBtn">No card? · ¿No tiene tarjeta? · 카드가 없으신가요?</button>
+    <div class="small">One number per household · Un número por familia · Մեկ համար մեկ ընտանիքին · 한 가정에 번호 하나</div>
+    <button class="btn" id="nocardBtn">No card? · ¿No tiene tarjeta? · Քարտ չունե՞ք · 카드가 없으신가요?</button>
   </section>
 
   <!-- before opening -->
@@ -90,8 +91,9 @@
     <div class="badge" style="background:var(--muted)">Not open yet</div>
     <div class="l1">Numbers start at <span class="openTxt"></span></div>
     <div class="l2">Los números se entregan desde las <span class="openTxt"></span></div>
+    <div class="l3">Համարները տրվում են ժամը <span class="openTxt"></span>-ից</div>
     <div class="l3"><span class="openTxtKo"></span>부터 번호표가 나옵니다</div>
-    <div class="small">Please come back then. · Por favor regrese a esa hora. · 그때 다시 와 주세요.</div>
+    <div class="small">Please come back then. · Por favor regrese a esa hora. · Խնդրում ենք վերադառնալ այդ ժամին։ · 그때 다시 와 주세요.</div>
   </section>
 
   <!-- after closing -->
@@ -99,26 +101,29 @@
     <div class="badge">Closed</div>
     <div class="l1">Numbers are closed for today</div>
     <div class="l2">Ya no se entregan números hoy</div>
+    <div class="l3">Այսօրվա համարների տրամադրումն ավարտված է</div>
     <div class="l3">오늘 번호표 배부는 끝났습니다</div>
-    <div class="small">Please see a volunteer. · Hable con un voluntario. · 봉사자에게 문의해 주세요.</div>
+    <div class="small">Please see a volunteer. · Hable con un voluntario. · Դիմեք կամավորին։ · 봉사자에게 문의해 주세요.</div>
   </section>
 
   <!-- number issued -->
   <section class="screen" id="s-ok">
-    <div class="badge">Your number · Su número · 내 번호</div>
+    <div class="badge">Your number · Su número · Ձեր համարը · 내 번호</div>
     <div class="num" id="okNum">0</div>
     <div class="l2" id="okMsgEn">Please take your ticket</div>
     <div class="l3" id="okMsgEs">Tome su boleto</div>
+    <div class="l3" id="okMsgHy">Խնդրում ենք վերցնել ձեր տոմսը</div>
     <div class="l3" id="okMsgKo">번호표를 가져가세요</div>
-    <div class="small">We call 5 numbers at a time. · Llamamos 5 números a la vez. · 5명씩 번호를 부릅니다.</div>
+    <div class="small">We call 5 numbers at a time. · Llamamos 5 números a la vez. · Կանչում ենք 5 համար միանգամից։ · 5명씩 번호를 부릅니다.</div>
   </section>
 
   <!-- duplicate scan -->
   <section class="screen" id="s-dup">
-    <div class="badge">Already issued · Ya tiene número · 이미 받음</div>
+    <div class="badge">Already issued · Ya tiene número · Արդեն տրված է · 이미 받음</div>
     <div class="l2">This card already has a number today</div>
     <div class="num" id="dupNum">0</div>
     <div class="l3">Esta tarjeta ya tiene número hoy</div>
+    <div class="l3">Այս քարտով այսօր արդեն համար ստացել եք</div>
     <div class="l3">이 카드는 오늘 이미 번호를 받았습니다</div>
   </section>
 
@@ -126,10 +131,11 @@
   <section class="screen" id="s-nocard">
     <div class="l2">If you have a food bank card, please scan it.</div>
     <div class="l3">Si tiene tarjeta, por favor escanéela.</div>
+    <div class="l3">Եթե ունեք քարտ, խնդրում ենք սկանավորել այն։</div>
     <div class="l3">카드가 있으시면 카드를 스캔해 주세요.</div>
     <div style="margin-top:36px">
-      <button class="btn primary" id="nocardYes">I have no card — get a number<br><span style="font-size:20px">No tengo tarjeta · 카드가 없어요</span></button>
-      <button class="btn" id="nocardBack">Back · Volver · 뒤로</button>
+      <button class="btn primary" id="nocardYes">I have no card — get a number<br><span style="font-size:20px">No tengo tarjeta · Քարտ չունեմ · 카드가 없어요</span></button>
+      <button class="btn" id="nocardBack">Back · Volver · Հետ · 뒤로</button>
     </div>
   </section>
 
@@ -226,9 +232,11 @@
 <script>
 (() => {
   // ---------- settings ----------
-  const DEFAULTS = { org: "Hana Food Pantry", open: "10:00", close: "14:00", noCard: "1", pin: "2580", mode: "system", width: 576 };
+  const DEFAULTS = { org: "Hana Food Pantry", open: "10:00", close: "14:00", noCard: "1", pin: "6491", mode: "system", width: 576 };
   const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("kiosk-settings") || "{}"));
   if (S.org === "UFIC Food Pantry") S.org = DEFAULTS.org;   // earlier test name
+  if (S.pin === "2580") S.pin = DEFAULTS.pin;                 // earlier default PIN
+  const TEST_ALWAYS_OPEN = false;                             // test copies set this to true
   const saveSettings = () => localStorage.setItem("kiosk-settings", JSON.stringify(S));
 
   // ---------- day data (today only) ----------
@@ -248,7 +256,7 @@
   const fmtKo = hhmm => { let [h, m] = hhmm.split(":").map(Number); const ap = h >= 12 ? "오후" : "오전"; h = h % 12 || 12; return `${ap} ${h}시` + (m ? ` ${m}분` : ""); };
   const timeNow = () => { const d = new Date(); return fmt12(`${d.getHours()}:${pad(d.getMinutes())}`); };
   const dateLong = () => new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  function phase() { const n = nowMin(); if (n < toMin(S.open)) return "before"; if (n >= toMin(S.close)) return "closed"; return "open"; }
+  function phase() { if (TEST_ALWAYS_OPEN) return "open"; const n = nowMin(); if (n < toMin(S.open)) return "before"; if (n >= toMin(S.close)) return "closed"; return "open"; }
 
   // ---------- screens ----------
   const $ = id => document.getElementById(id);
@@ -271,7 +279,7 @@
     document.querySelectorAll(".openTxtKo").forEach(e => e.textContent = fmtKo(S.open));
     $("nocardBtn").style.display = S.noCard === "1" ? "" : "none";
     const d = loadDay();
-    $("countTxt").textContent = `Today: ${d.issued.length} issued`;
+    $("countTxt").textContent = (TEST_ALWAYS_OPEN ? "TEST COPY (always open) · " : "") + `Today: ${d.issued.length} issued`;
   }
   setInterval(() => {
     $("clock").textContent = `${dateLong()} · ${timeNow()}`;
@@ -303,9 +311,9 @@
     $("okNum").textContent = n;
     const printed = await printTicket(n, t);
     if (printed) {
-      $("okMsgEn").textContent = "Please take your ticket"; $("okMsgEs").textContent = "Tome su boleto"; $("okMsgKo").textContent = "번호표를 가져가세요";
+      $("okMsgEn").textContent = "Please take your ticket"; $("okMsgEs").textContent = "Tome su boleto"; $("okMsgKo").textContent = "번호표를 가져가세요"; $("okMsgHy").textContent = "Խնդրում ենք վերցնել ձեր տոմսը";
     } else {
-      $("okMsgEn").textContent = "Please remember your number"; $("okMsgEs").textContent = "Recuerde su número"; $("okMsgKo").textContent = "번호를 기억해 주세요";
+      $("okMsgEn").textContent = "Please remember your number"; $("okMsgEs").textContent = "Recuerde su número"; $("okMsgKo").textContent = "번호를 기억해 주세요"; $("okMsgHy").textContent = "Խնդրում ենք հիշել ձեր համարը";
     }
     show("s-ok", printed ? 7000 : 12000);
     busy = false;
@@ -314,7 +322,7 @@
 
   // ---------- barcode scanner (keyboard wedge) ----------
   // Scanners type fast and end with Enter (or Tab). Slow human typing is ignored.
-  let buf = "", lastKey = 0;
+  let buf = "", lastKey = 0, lastCode = "", lastCodeAt = 0;
   document.addEventListener("keydown", e => {
     if ($("admin").classList.contains("on")) return;
     const now = performance.now();
@@ -324,6 +332,9 @@
       e.preventDefault();
       const code = buf.trim().toUpperCase();
       buf = "";
+      // Desk/presentation scanners can read the same card several times while it is held there.
+      if (code === lastCode && now - lastCodeAt < 8000) return;
+      lastCode = code; lastCodeAt = now;
       if (code.length >= 3) issue(code);
       return;
     }
