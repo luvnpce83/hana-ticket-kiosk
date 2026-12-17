@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Food Pantry Ticket Kiosk</title>
+<title>Food Bank Ticket Kiosk</title>
 <style>
   :root { --bg:#f6f4ef; --ink:#1d1d1b; --muted:#6b6860; --ok:#1f7a4d; --warn:#b26b00; --stop:#9b2c2c; --card:#ffffff; }
   * { box-sizing:border-box; }
@@ -71,7 +71,7 @@
 <body>
 <div id="corner" title=""></div>
 <header>
-  <div id="org">Food Pantry</div>
+  <div id="org">Food Bank</div>
   <div id="clock"></div>
 </header>
 
@@ -240,9 +240,9 @@
 <script>
 (() => {
   // ---------- settings ----------
-  const DEFAULTS = { org: "Hana Food Pantry", open: "10:00", close: "14:00", noCard: "1", pin: "6491", mode: "system", width: 576, sheetUrl: "", sheetKey: "" };
+  const DEFAULTS = { org: "Hana Food Bank", open: "10:00", close: "14:00", noCard: "1", pin: "6491", mode: "system", width: 576, sheetUrl: "", sheetKey: "" };
   const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("kiosk-settings") || "{}"));
-  if (S.org === "UFIC Food Pantry") S.org = DEFAULTS.org;   // earlier test name
+  if (S.org === "UFIC Food Pantry" || S.org === "Hana Food Pantry") S.org = DEFAULTS.org;   // earlier names
   if (S.pin === "2580") S.pin = DEFAULTS.pin;                 // earlier default PIN
   const TEST_ALWAYS_OPEN = false;                             // test copies set this to true
   const saveSettings = () => localStorage.setItem("kiosk-settings", JSON.stringify(S));
@@ -267,7 +267,7 @@
   }
 
   // ---------- Google Sheet copy (optional) ----------
-  // Each ticket is also sent to the pantry's Google Sheet (one tab per year) so the Oasis extension can upload the day's list.
+  // Each ticket is also sent to the food bank's Google Sheet (one tab per year) so the Oasis extension can upload the day's list.
   // Tickets that could not be sent stay marked here and are retried every 30 seconds.
   const tkey = x => `${x.n}|${x.t}|${x.card}`;
   let sheetBusy = false, sheetErr = "";

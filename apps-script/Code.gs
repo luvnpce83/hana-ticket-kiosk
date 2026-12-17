@@ -1,4 +1,4 @@
-// Hana Food Pantry ticket sheet
+// Hana Food Bank ticket sheet
 // Paste this into the Google Sheet's Extensions > Apps Script, change KEY, then Deploy > New deployment > Web app
 // (Execute as: Me, Who has access: Anyone). Put the web app URL and the same KEY into the kiosk and the Oasis extension.
 // After changing this code later: Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy (URL stays the same).

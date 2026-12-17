@@ -1,4 +1,4 @@
-// Hana Pantry -> Oasis uploader
+// Hana Food Bank -> Oasis uploader
 // Runs inside Oasis pages (lafb.oasisinsight.net). It does what a volunteer does in Barcode Mode:
 // open the case, add the TEFAP and CFF barcodes, press Confirm Assistance. Then it checks that the case's
 // "Date of Last Assistance" is today and writes the time into the sheet's Uploaded column.
@@ -202,7 +202,7 @@
     .hide{display:none}
   </style>
   <div class="box">
-    <div class="hd" id="hd"><span>Pantry → Oasis</span><span id="min">–</span></div>
+    <div class="hd" id="hd"><span>Food Bank → Oasis</span><span id="min">–</span></div>
     <div id="body">
       <div id="sum" class="muted"></div>
       <div><button id="load">Load today</button><button id="test">Test 1 (no save)</button></div>

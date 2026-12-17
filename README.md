@@ -1,4 +1,4 @@
-# Hana Food Pantry ticket kiosk
+# Hana Food Bank ticket kiosk
 
 A single web page that hands out numbered tickets. People scan their food bank card and a ticket prints; each card gets one number per day.
 
@@ -29,4 +29,4 @@ Step-by-step page with a copy button for the script: `setup.html` on the GitHub 
 
 1. Download this repository as a ZIP and unzip it into Downloads.
 2. Open `chrome://extensions`, turn on Developer mode, Load unpacked, pick the `oasis-extension` folder.
-3. Open Oasis. A small "Pantry → Oasis" box appears at the bottom right. Open its settings and enter the URL and key.
+3. Open Oasis. A small "Food Bank → Oasis" box appears at the bottom left. Open its settings and enter the URL and key.
