@@ -54,18 +54,19 @@
   canvas { display:none; }
   #printArea { display:none; }
   @media print {
-    @page { margin: 8mm; }
+    /* page size is set by JS (#pageSize) from the paper width so the receipt printer cuts right after the ticket */
     body > *:not(#printArea) { display:none !important; }
-    html, body { background:#fff; height:auto; overflow:visible; display:block; }
-    #printArea { display:block; width:58mm; margin:0 auto; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+    html, body { background:#fff; height:auto; min-height:0; overflow:hidden; display:block; margin:0; padding:0; }
+    #printArea { display:block; width:auto; margin:0; padding:2mm 3mm 0; box-sizing:border-box; page-break-after:avoid; break-after:avoid; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
     #printArea .p-org { font-size:10pt; font-weight:700; }
     #printArea .p-date { font-size:8pt; margin-top:0.5mm; }
     #printArea hr { border:0; border-top:1pt solid #000; margin:1.5mm 0; }
-    #printArea .p-num { font-size:54pt; font-weight:800; line-height:1; margin:1mm 0; }
+    #printArea .p-num { font-size:48pt; font-weight:800; line-height:1; margin:1mm 0; }
     #printArea .p-lbl { font-size:9pt; font-weight:600; }
     #printArea .p-foot { font-size:7.5pt; font-weight:600; margin-top:1.5mm; }
   }
 </style>
+<style id="pageSize" media="print">@page { size: 80mm 45mm; margin: 0; }</style>
 </head>
 <body>
 <div id="corner" title=""></div>
@@ -192,7 +193,7 @@
       <div class="row">
         <label>Paper width (dots)</label>
         <input type="number" id="setWidth" min="300" max="640" step="8">
-        <span class="note">80 mm paper: 576 · 58 mm paper: 384</span>
+        <span class="note">80 mm paper: 576 · 58 mm paper: 384 (also sets the page size in Regular printer mode)</span>
       </div>
 
       <h3>Hours and rules</h3>
@@ -418,7 +419,8 @@
     $("printerInfo").textContent = ok ? `Connected: ${dev.manufacturerName || ""} ${dev.productName || ""}`.trim() : (navigator.usb ? "Not connected" : "This browser cannot use USB printers (use Chrome).");
   }
   async function openDevice(d) {
-    await d.open();
+    if (dev === d && epOut) return;          // already connected to this printer
+    if (!d.opened) await d.open();
     if (d.configuration === null) await d.selectConfiguration(1);
     let found = null;
     for (const iface of d.configuration.interfaces) {
@@ -428,7 +430,15 @@
       }
     }
     if (!found) throw new Error("No printer output found on this USB device.");
-    await d.claimInterface(found.iface.interfaceNumber);
+    try { await d.claimInterface(found.iface.interfaceNumber); }
+    catch (e) {
+      // Another tab may hold it, or a stale claim: reset once and retry.
+      try { await d.reset(); await d.claimInterface(found.iface.interfaceNumber); }
+      catch (e2) {
+        try { await d.close(); } catch (_) {}
+        throw new Error("The computer's own printer system is holding this printer. Close other tabs with this page, then on the printer switch the USB class to Vendor class (Epson TM Utility), or use Regular printer mode.");
+      }
+    }
     if (found.iface.alternates.length > 1) await d.selectAlternateInterface(found.iface.interfaceNumber, found.alt.alternateSetting);
     dev = d; epOut = found.ep.endpointNumber;
     setPrinterUi();
@@ -448,8 +458,14 @@
     const CH = 4096;
     for (let i = 0; i < u8.length; i += CH) await dev.transferOut(epOut, u8.slice(i, i + CH));
   }
+  function setPageSize() {
+    const mm = (Number(S.width) || 576) <= 420 ? 58 : 80;
+    $("pageSize").textContent = `@page { size: ${mm}mm 45mm; margin: 0; }`;
+  }
   function systemPrint(n, t) {
     $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${t}`; $("pNum").textContent = n;
+    // Paper width follows the "Paper width (dots)" setting: 384 = 58 mm, 576 = 80 mm. Height is fixed and short.
+    setPageSize();
     setTimeout(() => window.print(), 400);   // let the number show on screen first
     return true;
   }
@@ -501,6 +517,7 @@
     S.mode = $("setMode").value;
     if (S.mode === "system") {
       $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0";
+      S.width = Number($("setWidth").value) || S.width; setPageSize();
       $("printerInfo").textContent = "Opening the print window…";
       window.print();
       $("printerInfo").textContent = "If no print window opened, make sure this page is open in Google Chrome.";
