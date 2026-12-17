@@ -58,13 +58,13 @@
     body > *:not(#printArea) { display:none !important; }
     html, body { background:#fff; height:auto; min-height:0; overflow:hidden; display:block; margin:0; padding:0; }
     #printArea { display:block; width:auto; margin:0; padding:1.5mm 2mm 0; box-sizing:border-box; page-break-after:avoid; break-after:avoid; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
-    #printArea .p-org { font-size:15pt; font-weight:700; line-height:1.15; }
-    #printArea .p-date { font-size:9pt; font-weight:400; margin-top:0.5mm; }
-    #printArea .p-lbl { font-size:10pt; font-weight:600; margin-top:2.5mm; }
-    #printArea .p-num { font-size:60pt; font-weight:800; line-height:1; margin:0.5mm 0 0; }
+    #printArea .p-org { font-size:11pt; font-weight:700; }
+    #printArea .p-date { font-size:7.5pt; font-weight:400; margin-top:0.5mm; }
+    #printArea .p-lbl { font-size:8pt; font-weight:600; margin-top:3mm; }
+    #printArea .p-num { font-size:48pt; font-weight:800; line-height:1; margin:1mm 0 0; }
     #printArea .p-num.inv { display:inline-block; background:#000; color:#fff; padding:0 6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .p-nocard { display:inline-block; font-size:22pt; font-weight:800; background:#000; color:#fff; border:2pt solid #000; padding:0.3mm 4mm; margin-top:1.5mm; letter-spacing:1pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #printArea .p-foot { font-size:8.5pt; font-weight:400; margin-top:1.5mm; padding-bottom:7mm; }   /* blank space under the last line, like the top */
+    #printArea .p-foot { font-size:7.5pt; font-weight:400; margin-top:2mm; padding-bottom:7mm; }   /* blank space under the last line, like the top */
   }
 </style>
 <style id="pageSize" media="print">@page { size: 80mm 45mm; margin: 0; }</style>
@@ -417,13 +417,13 @@
     const F = 'system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
     let y = 0;
     const line = (txt, size, weight = 400, gap = 6) => { c.font = `${weight} ${size}px ${F}`; y += size + gap; c.fillText(txt, W / 2, y); };
-    let os = 44; c.font = `700 ${os}px ${F}`;
-    while (c.measureText(S.org).width > W * 0.94 && os > 24) { os -= 2; c.font = `700 ${os}px ${F}`; }
-    line(S.org, os, 700, 4);
-    line(`${dateLong()}  ${t}`, 24, 400, 6);
+    let os = 34; c.font = `700 ${os}px ${F}`;
+    while (c.measureText(S.org).width > W * 0.94 && os > 20) { os -= 2; c.font = `700 ${os}px ${F}`; }
+    line(S.org, os, 700, 6);
+    line(`${dateLong()}  ${t}`, 18, 400, 6);
     y += 22;
-    line("Your Number", 28, 600, 4);
-    let size = 220; c.font = `800 ${size}px ${F}`;
+    line("Your Number", 20, 600, 4);
+    let size = 170; c.font = `800 ${size}px ${F}`;
     while (c.measureText(String(n)).width > W * 0.7 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
     if (noCard) {   // no card: the number itself sits in a black block
       const bw = Math.min(W, c.measureText(String(n)).width + 120), bh = size * 0.95;
@@ -439,7 +439,7 @@
       y += bh + 8;
     }
     y += 12;
-    line("Valid today only", 22, 400, 6);
+    line("Valid today only", 18, 400, 6);
     const usedH = Math.min(H, Math.ceil(y + 14));   // the blank space under the ticket comes from the feed before the cut
     return c.getImageData(0, 0, W, usedH);
   }
@@ -474,15 +474,13 @@
     const size = v => push(0x1d, 0x21, v);           // GS ! : 0x00 normal, 0x11 = 2x wide and tall, 0x77 = 8x (largest)
     const bold = on => push(0x1b, 0x45, on ? 1 : 0);  // ESC E
     const gap = dots => push(0x1b, 0x4a, dots);        // ESC J: feed this many dots (about 8 per mm)
-    // 80 mm paper prints 48 normal characters per line (12 dots each, 576 dots); 3x size fits 16.
-    const org = enc(S.org);
     push(0x1b, 0x40, 0x1b, 0x61, 0x01);              // init, center
-    size(org.length <= 16 ? 0x22 : 0x11); bold(true); push(...org, 0x0a); bold(false);
+    size(0x11); bold(true); push(...enc(S.org + "\n")); bold(false);       // name: 2x, bold
+    gap(4);
+    size(0x00); push(...enc(`${dateLong()}  ${t}\n`));                     // date: small, not bold
+    gap(28);
+    bold(true); push(...enc("Your Number\n")); bold(false);                // label: small, bold
     gap(6);
-    size(0x01); push(...enc(`${dateLong()}  ${t}\n`));                     // 2x tall
-    gap(30);
-    size(0x11); bold(true); push(...enc("Your Number\n")); bold(false);
-    gap(8);
     const inv = s => [0x1d, 0x42, 0x01, ...enc(s), 0x1d, 0x42, 0x00];       // GS B: white on black
     size(0x77);                                                             // 8x is the largest text size
     if (noCard) push(...inv(` ${n} `), 0x0a);                               // no card: the number itself is a black block
@@ -491,8 +489,8 @@
       gap(12);
       size(0x33); bold(true); push(...inv(" NO CARD "), 0x0a); bold(false); // 4x
     }
-    gap(14);
-    size(0x01); push(...enc("Valid today only\n"));                          // 2x tall only, not bold
+    gap(16);
+    size(0x00); push(...enc("Valid today only\n"));                          // small, not bold
     return b;
   }
 
@@ -551,7 +549,7 @@
   }
   function setPageSize(noCard) {
     const mm = (Number(S.width) || 576) <= 420 ? 58 : 80;
-    $("pageSize").textContent = `@page { size: ${mm}mm ${noCard ? 74 : 56}mm; margin: 0; }`;
+    $("pageSize").textContent = `@page { size: ${mm}mm ${noCard ? 62 : 50}mm; margin: 0; }`;
   }
   function systemPrint(n, t, noCard) {
     $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${t}`; $("pNum").textContent = n;
