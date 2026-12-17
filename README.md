@@ -18,6 +18,8 @@ People without a card, and new sign-ups, are not uploaded: handle them on the ta
 
 ### Setting up the sheet (once)
 
+Step-by-step page with a copy button for the script: `setup.html` on the GitHub Pages site.
+
 1. Make a new Google Sheet, then Extensions > Apps Script.
 2. Paste `apps-script/Code.gs`, change `KEY` to a word of your own, save.
 3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Deploy, allow access, copy the web app URL.

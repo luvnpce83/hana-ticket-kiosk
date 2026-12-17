@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hana Pantry · Google Sheet setup</title>
+<style>
+  body { margin:0; background:#f6f4ef; color:#1d1d1b; font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:19px; margin:28px 0 8px; }
+  ol { padding-left:22px; } li { margin:6px 0; }
+  code { background:#ebe7de; padding:1px 5px; border-radius:4px; }
+  .muted { color:#6b6860; font-size:14px; }
+  .bar { display:flex; gap:10px; align-items:center; margin:10px 0; flex-wrap:wrap; }
+  button, a.btn { font:inherit; font-size:17px; padding:10px 18px; border-radius:10px; border:2px solid #1d1d1b; background:#1d1d1b; color:#fff; cursor:pointer; text-decoration:none; }
+  a.btn.light { background:#fff; color:#1d1d1b; }
+  textarea { width:100%; box-sizing:border-box; height:420px; font:13px/1.45 ui-monospace, Menlo, Consolas, monospace; border:1px solid #bbb; border-radius:10px; padding:12px; background:#fff; }
+  #copied { color:#1f7a4d; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>구글 시트 설정 (한 번만)</h1>
+  <p class="muted">키오스크 번호표를 구글 시트에 적고, 오아시스 확장 프로그램이 그 시트를 읽게 하는 설정이에요.</p>
+
+  <h2>1. 아래 코드를 복사하기</h2>
+  <div class="bar">
+    <button id="copy">코드 전체 복사</button>
+    <span id="copied"></span>
+  </div>
+  <textarea id="code" readonly>불러오는 중…</textarea>
+
+  <h2>2. 시트에 붙여 넣고 배포하기</h2>
+  <ol>
+    <li>새 구글 시트를 만들어요 (<a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>). 이름은 예를 들어 <code>Food Pantry Tickets</code>.</li>
+    <li>메뉴에서 <b>확장 프로그램 → Apps Script</b>를 열어요.</li>
+    <li>편집기에 있던 내용을 모두 지우고, 복사한 코드를 붙여 넣어요.</li>
+    <li>맨 위 <code>const KEY = 'change-this-key';</code>에서 <code>change-this-key</code>를 우리만 아는 단어로 바꿔요. 따옴표는 그대로 두세요.</li>
+    <li>저장(디스크 아이콘)을 눌러요.</li>
+    <li>오른쪽 위 <b>배포 → 새 배포</b>. 유형 선택(톱니바퀴)에서 <b>웹 앱</b>을 골라요.</li>
+    <li><b>다음 사용자 인증 정보로 실행: 나</b>, <b>액세스 권한이 있는 사용자: 모든 사용자</b>로 하고 <b>배포</b>를 눌러요.</li>
+    <li>"액세스 승인"이 나오면 본인 계정을 고르고 허용해요. "Google에서 확인하지 않은 앱" 화면이 나오면 <b>고급 → (프로젝트 이름)(으)로 이동</b>을 누르면 돼요. 내가 만든 스크립트라서 나오는 안내예요.</li>
+    <li>마지막에 나오는 <b>웹 앱 URL</b>(<code>https://script.google.com/macros/s/…/exec</code>)을 복사해요.</li>
+  </ol>
+
+  <h2>3. 주소와 키 넣기</h2>
+  <ol>
+    <li><b>키오스크</b>: 왼쪽 위를 5번 누르거나 Ctrl+Shift+A → PIN → <b>Google Sheet (for Oasis)</b>에 URL과 키를 넣고 <b>Test connection</b> → <b>Save settings</b>.</li>
+    <li><b>오아시스 확장 프로그램</b>: 오아시스 화면 왼쪽 아래 창의 <b>Settings</b>에 같은 URL과 키를 넣고 <b>Save</b>.</li>
+    <li>봉사자가 휴대폰에서 'Served'를 체크할 수 있게 시트를 그분들과 공유해요 (편집 권한).</li>
+  </ol>
+
+  <h2>다운로드</h2>
+  <div class="bar">
+    <a class="btn light" href="downloads/hana-oasis-extension.zip">오아시스 확장 프로그램 (zip)</a>
+    <a class="btn light" href="apps-script/Code.gs" download="Code.gs">Code.gs 파일</a>
+  </div>
+  <p class="muted">코드를 나중에 고치면 Apps Script에서 <b>배포 → 배포 관리 → 수정(연필) → 버전: 새 버전 → 배포</b>로 다시 배포해야 반영돼요. URL은 그대로예요.</p>
+</main>
+<script>
+  const box = document.getElementById("code");
+  fetch("apps-script/Code.gs", { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(t => { box.value = t; })
+    .catch(e => { box.value = "코드를 불러오지 못했어요 (" + e.message + "). 아래 'Code.gs 파일'로 받아 주세요."; });
+  document.getElementById("copy").onclick = async () => {
+    const ok = () => { document.getElementById("copied").textContent = "복사했어요. Apps Script 편집기에 붙여 넣으세요."; };
+    try { await navigator.clipboard.writeText(box.value); ok(); }
+    catch (e) { box.focus(); box.select(); try { document.execCommand("copy"); ok(); } catch (_) { document.getElementById("copied").textContent = "코드 칸을 눌러 전체 선택(Ctrl+A) 후 복사(Ctrl+C)해 주세요."; } }
+  };
+</script>
+</body>
+</html>
