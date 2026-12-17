@@ -1,5 +1,5 @@
 // Hana Food Bank -> Oasis uploader
-// Runs inside Oasis pages (lafb.oasisinsight.net). It does what a volunteer does in Barcode Mode:
+// Runs inside Oasis pages (lafb.oasisinsight.net). It does what staff do in Barcode Mode:
 // open the case, add the TEFAP and CFF barcodes, press Confirm Assistance. Then it checks that the case's
 // "Date of Last Assistance" is today and writes the time into the sheet's Uploaded column.
 // Progress is kept in this browser (localStorage), so it carries on after Oasis reloads the page.
