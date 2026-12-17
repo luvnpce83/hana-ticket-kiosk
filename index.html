@@ -57,13 +57,14 @@
     /* page size is set by JS (#pageSize) from the paper width so the receipt printer cuts right after the ticket */
     body > *:not(#printArea) { display:none !important; }
     html, body { background:#fff; height:auto; min-height:0; overflow:hidden; display:block; margin:0; padding:0; }
-    #printArea { display:block; width:auto; margin:0; padding:2mm 3mm 0; box-sizing:border-box; page-break-after:avoid; break-after:avoid; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
-    #printArea .p-org { font-size:11pt; font-weight:700; }
-    #printArea .p-date { font-size:7.5pt; margin-top:0.5mm; }
-    #printArea .p-lbl { font-size:8pt; font-weight:600; margin-top:3mm; }
-    #printArea .p-num { font-size:48pt; font-weight:800; line-height:1; margin:1mm 0 0; }
-    #printArea .p-nocard { display:inline-block; font-size:14pt; font-weight:800; border:2pt solid #000; padding:0.3mm 3mm; margin-top:1mm; letter-spacing:1pt; }
-    #printArea .p-foot { font-size:7.5pt; font-weight:600; margin-top:2mm; }
+    #printArea { display:block; width:auto; margin:0; padding:1.5mm 2mm 0; box-sizing:border-box; page-break-after:avoid; break-after:avoid; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+    #printArea .p-org { font-size:15pt; font-weight:700; line-height:1.15; }
+    #printArea .p-date { font-size:9pt; margin-top:0.5mm; }
+    #printArea .p-lbl { font-size:10pt; font-weight:600; margin-top:2.5mm; }
+    #printArea .p-num { font-size:60pt; font-weight:800; line-height:1; margin:0.5mm 0 0; }
+    #printArea .p-num.inv { display:inline-block; background:#000; color:#fff; padding:0 6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .p-nocard { display:inline-block; font-size:22pt; font-weight:800; background:#000; color:#fff; border:2pt solid #000; padding:0.3mm 4mm; margin-top:1.5mm; letter-spacing:1pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #printArea .p-foot { font-size:10pt; font-weight:600; margin-top:1.5mm; }
   }
 </style>
 <style id="pageSize" media="print">@page { size: 80mm 45mm; margin: 0; }</style>
@@ -408,7 +409,7 @@
   // ---------- ticket image ----------
   // Layout (all print modes): name · date · gap · Your Number · big number · [NO CARD] · gap · Valid today only
   function drawTicket(n, t, noCard) {
-    const W = Number(S.width) || 576, cv = $("cv"), H = 560;
+    const W = Number(S.width) || 576, cv = $("cv"), H = 640;
     cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
@@ -416,22 +417,29 @@
     const F = 'system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
     let y = 0;
     const line = (txt, size, weight = 400, gap = 6) => { c.font = `${weight} ${size}px ${F}`; y += size + gap; c.fillText(txt, W / 2, y); };
-    line(S.org, 34, 700, 6);
-    line(`${dateLong()}  ${t}`, 18, 400, 6);
+    let os = 44; c.font = `700 ${os}px ${F}`;
+    while (c.measureText(S.org).width > W * 0.94 && os > 24) { os -= 2; c.font = `700 ${os}px ${F}`; }
+    line(S.org, os, 700, 4);
+    line(`${dateLong()}  ${t}`, 24, 400, 6);
     y += 22;
-    line("Your Number", 20, 600, 4);
-    let size = 170; c.font = `800 ${size}px ${F}`;
-    while (c.measureText(String(n)).width > W * 0.8 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
-    y += size * 0.9; c.fillText(String(n), W / 2, y); y += 10;
+    line("Your Number", 28, 600, 4);
+    let size = 220; c.font = `800 ${size}px ${F}`;
+    while (c.measureText(String(n)).width > W * 0.7 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
+    if (noCard) {   // no card: the number itself sits in a black block
+      const bw = Math.min(W, c.measureText(String(n)).width + 120), bh = size * 0.95;
+      c.fillRect((W - bw) / 2, y + 6, bw, bh);
+      c.fillStyle = "#fff"; c.fillText(String(n), W / 2, y + 6 + bh * 0.86); c.fillStyle = "#000";
+      y += bh + 16;
+    } else { y += size * 0.9; c.fillText(String(n), W / 2, y); y += 10; }
     if (noCard) {
-      c.font = `800 34px ${F}`;
-      const bw = c.measureText("NO CARD").width + 40, bh = 48, bx = (W - bw) / 2;
+      c.font = `800 60px ${F}`;
+      const bw = c.measureText("NO CARD").width + 56, bh = 76, bx = (W - bw) / 2;
       c.fillRect(bx, y + 4, bw, bh);
-      c.fillStyle = "#fff"; c.fillText("NO CARD", W / 2, y + 4 + 37); c.fillStyle = "#000";
+      c.fillStyle = "#fff"; c.fillText("NO CARD", W / 2, y + 4 + 60); c.fillStyle = "#000";
       y += bh + 8;
     }
     y += 12;
-    line("Valid today only", 18, 600, 6);
+    line("Valid today only", 26, 600, 6);
     const usedH = Math.min(H, Math.ceil(y + 14));
     return c.getImageData(0, 0, W, usedH);
   }
@@ -466,20 +474,25 @@
     const size = v => push(0x1d, 0x21, v);           // GS ! : 0x00 normal, 0x11 = 2x wide and tall, 0x77 = 8x (largest)
     const bold = on => push(0x1b, 0x45, on ? 1 : 0);  // ESC E
     const gap = dots => push(0x1b, 0x4a, dots);        // ESC J: feed this many dots (about 8 per mm)
+    // 80 mm paper prints 48 normal characters per line (12 dots each, 576 dots); 3x size fits 16.
+    const org = enc(S.org);
     push(0x1b, 0x40, 0x1b, 0x61, 0x01);              // init, center
-    size(0x11); bold(true); push(...enc(S.org + "\n")); bold(false);
-    gap(4);
-    size(0x00); push(...enc(`${dateLong()}  ${t}\n`));
-    gap(28);
-    bold(true); push(...enc("Your Number\n")); bold(false);
+    size(org.length <= 16 ? 0x22 : 0x11); bold(true); push(...org, 0x0a); bold(false);
     gap(6);
-    size(0x77); push(...enc(String(n) + "\n"));
+    size(0x01); push(...enc(`${dateLong()}  ${t}\n`));                     // 2x tall
+    gap(30);
+    size(0x11); bold(true); push(...enc("Your Number\n")); bold(false);
+    gap(8);
+    const inv = s => [0x1d, 0x42, 0x01, ...enc(s), 0x1d, 0x42, 0x00];       // GS B: white on black
+    size(0x77);                                                             // 8x is the largest text size
+    if (noCard) push(...inv(` ${n} `), 0x0a);                               // no card: the number itself is a black block
+    else push(...enc(String(n) + "\n"));
     if (noCard) {
-      gap(8);
-      size(0x11); bold(true); push(0x1d, 0x42, 0x01, ...enc(" NO CARD "), 0x1d, 0x42, 0x00, ...enc("\n")); bold(false);   // GS B: white on black
+      gap(12);
+      size(0x33); bold(true); push(...inv(" NO CARD "), 0x0a); bold(false); // 4x
     }
-    gap(16);
-    size(0x00); bold(true); push(...enc("Valid today only\n")); bold(false);
+    gap(14);
+    size(0x11); bold(true); push(...enc("Valid today only\n")); bold(false);
     return b;
   }
 
@@ -538,11 +551,12 @@
   }
   function setPageSize(noCard) {
     const mm = (Number(S.width) || 576) <= 420 ? 58 : 80;
-    $("pageSize").textContent = `@page { size: ${mm}mm ${noCard ? 54 : 45}mm; margin: 0; }`;
+    $("pageSize").textContent = `@page { size: ${mm}mm ${noCard ? 68 : 50}mm; margin: 0; }`;
   }
   function systemPrint(n, t, noCard) {
     $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${t}`; $("pNum").textContent = n;
     $("pNoCard").style.display = noCard ? "inline-block" : "none";
+    $("pNum").classList.toggle("inv", !!noCard);
     // Paper width follows the "Paper width (dots)" setting: 384 = 58 mm, 576 = 80 mm. Height is fixed and short.
     setPageSize(noCard);
     setTimeout(() => window.print(), 400);   // let the number show on screen first
@@ -555,7 +569,7 @@
       let bytes;
       if (S.mode === "text") bytes = textBytes(n, t, noCard);
       else bytes = [0x1b, 0x40, ...rasterBytes(drawTicket(n, t, noCard))];
-      bytes.push(0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x00); // feed + cut
+      bytes.push(0x1b, 0x4a, 24, 0x1d, 0x56, 0x42, 0x00);   // small feed, then GS V B: feed just to the cutter and cut (no extra blank lines)
       await send(bytes);
       return true;
     } catch (e) {
@@ -607,7 +621,7 @@
   $("testBtn").onclick = async () => {
     S.mode = $("setMode").value;
     if (S.mode === "system") {
-      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0"; $("pNoCard").style.display = "none";
+      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0"; $("pNoCard").style.display = "none"; $("pNum").classList.remove("inv");
       S.width = Number($("setWidth").value) || S.width; setPageSize();
       $("printerInfo").textContent = "Opening the print window…";
       window.print();
