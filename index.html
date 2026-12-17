@@ -204,6 +204,13 @@
         <select id="setNoCard" style="font-size:17px;padding:6px"><option value="1">Show</option><option value="0">Hide</option></select>
       </div>
       <div class="row"><label>Staff PIN</label><input type="text" id="setPin" size="8"></div>
+
+      <h3>Google Sheet (for Oasis)</h3>
+      <div class="row"><label>Sheet web app URL</label><input type="text" id="setSheetUrl" size="50" placeholder="https://script.google.com/macros/s/.../exec"></div>
+      <div class="row"><label>Sheet key</label><input type="text" id="setSheetKey" size="20"></div>
+      <div class="row"><button class="btn" id="sheetTestBtn">Test connection</button><span class="note" id="sheetNote"></span></div>
+      <p class="note">Leave the URL empty to keep everything on this device only. With a URL, every ticket is also copied to the sheet (card number and time, no names).</p>
+
       <div class="row"><button class="btn primary" id="saveBtn">Save settings</button><span class="note" id="saveNote"></span></div>
 
       <h3>Today</h3>
@@ -213,7 +220,7 @@
       </div>
       <p class="note">Only today's list is kept on this device. Older days are deleted automatically.</p>
       <table>
-        <thead><tr><th>No.</th><th>Time</th><th>Card</th><th></th></tr></thead>
+        <thead><tr><th>No.</th><th>Time</th><th>Card</th><th>Sheet</th><th></th></tr></thead>
         <tbody id="todayRows"></tbody>
       </table>
     </div>
@@ -233,7 +240,7 @@
 <script>
 (() => {
   // ---------- settings ----------
-  const DEFAULTS = { org: "Hana Food Pantry", open: "10:00", close: "14:00", noCard: "1", pin: "6491", mode: "system", width: 576 };
+  const DEFAULTS = { org: "Hana Food Pantry", open: "10:00", close: "14:00", noCard: "1", pin: "6491", mode: "system", width: 576, sheetUrl: "", sheetKey: "" };
   const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("kiosk-settings") || "{}"));
   if (S.org === "UFIC Food Pantry") S.org = DEFAULTS.org;   // earlier test name
   if (S.pin === "2580") S.pin = DEFAULTS.pin;                 // earlier default PIN
@@ -249,6 +256,46 @@
   }
   function loadDay() { return JSON.parse(localStorage.getItem(todayKey()) || '{"next":1,"issued":[]}'); }
   function saveDay(d) { localStorage.setItem(todayKey(), JSON.stringify(d)); }
+  const dateStr = () => todayKey().slice("kiosk-day-".length);   // YYYY-MM-DD, this device's date
+
+  // ---------- Oasis case number from the card scan ----------
+  // LARFB cards carry the Oasis case number (printed as C246155). Anything else (a driver's license, "NO CARD") gives null.
+  function caseIdFromCard(card) {
+    const clean = String(card || "").toUpperCase().replace(/[\[\]{}\s]/g, "");
+    const m = clean.match(/^C?0*(\d{5,8})$/);
+    return m ? Number(m[1]) : null;
+  }
+
+  // ---------- Google Sheet copy (optional) ----------
+  // Each ticket is also sent to the pantry's Google Sheet so volunteers can tick "Served" and the Oasis extension can upload.
+  // Tickets that could not be sent stay marked here and are retried every 30 seconds.
+  const tkey = x => `${x.n}|${x.t}|${x.card}`;
+  let sheetBusy = false, sheetErr = "";
+  async function syncSheet() {
+    if (!S.sheetUrl || sheetBusy) return;
+    const pending = loadDay().issued.filter(x => !x.s);
+    if (!pending.length) { sheetErr = ""; refreshStatic(); return; }
+    sheetBusy = true;
+    try {
+      const r = await fetch(S.sheetUrl, { method: "POST", body: JSON.stringify({
+        action: "tickets", key: S.sheetKey, date: dateStr(),
+        tickets: pending.map(x => ({ n: x.n, t: x.t, card: x.card, caseId: caseIdFromCard(x.card) }))
+      }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || "sheet error");
+      const sent = new Set(pending.map(tkey));
+      const d = loadDay();                                 // reload: a ticket may have been issued meanwhile
+      d.issued.forEach(x => { if (sent.has(tkey(x))) x.s = 1; });
+      saveDay(d);
+      sheetErr = "";
+    } catch (e) {
+      sheetErr = String(e.message || e);
+    }
+    sheetBusy = false;
+    refreshStatic();
+    if ($("admin").classList.contains("on")) renderToday();
+  }
+  setInterval(syncSheet, 30 * 1000);
 
   // ---------- time helpers ----------
   const toMin = hhmm => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
@@ -280,7 +327,12 @@
     document.querySelectorAll(".openTxtKo").forEach(e => e.textContent = fmtKo(S.open));
     $("nocardBtn").style.display = S.noCard === "1" ? "" : "none";
     const d = loadDay();
-    $("countTxt").textContent = (TEST_ALWAYS_OPEN ? "TEST COPY (always open) · " : "") + `Today: ${d.issued.length} issued`;
+    let sheet = "";
+    if (S.sheetUrl) {
+      const waiting = d.issued.filter(x => !x.s).length;
+      sheet = waiting ? ` · Sheet: ${waiting} waiting` + (sheetErr ? " (offline?)" : "") : " · Sheet: saved";
+    }
+    $("countTxt").textContent = (TEST_ALWAYS_OPEN ? "TEST COPY (always open) · " : "") + `Today: ${d.issued.length} issued` + sheet;
   }
   setInterval(() => {
     $("clock").textContent = `${dateLong()} · ${timeNow()}`;
@@ -300,7 +352,8 @@
     }
     const d = loadDay();
     if (card !== "NO CARD" && card !== "STAFF") {
-      const prev = d.issued.find(x => x.card === card);
+      const cid = caseIdFromCard(card);   // same household even if the card scans in a slightly different form
+      const prev = d.issued.find(x => x.card === card || (cid && caseIdFromCard(x.card) === cid));
       if (prev) { $("dupNum").textContent = prev.n; show("s-dup", 7000); return; }
     }
     busy = true;
@@ -319,6 +372,7 @@
     show("s-ok", printed ? 7000 : 12000);
     busy = false;
     renderToday();
+    syncSheet();
   }
 
   // ---------- barcode scanner (keyboard wedge) ----------
@@ -501,12 +555,24 @@
   function fillAdmin() {
     $("setOrg").value = S.org; $("setOpen").value = S.open; $("setClose").value = S.close;
     $("setNoCard").value = S.noCard; $("setPin").value = S.pin; $("setMode").value = S.mode; $("setWidth").value = S.width;
+    $("setSheetUrl").value = S.sheetUrl; $("setSheetKey").value = S.sheetKey; $("sheetNote").textContent = sheetErr ? "Last error: " + sheetErr : "";
     $("saveNote").textContent = ""; setPrinterUi(); renderToday();
   }
   $("saveBtn").onclick = () => {
     S.org = $("setOrg").value.trim() || DEFAULTS.org; S.open = $("setOpen").value || DEFAULTS.open; S.close = $("setClose").value || DEFAULTS.close;
     S.noCard = $("setNoCard").value; S.pin = $("setPin").value.trim() || DEFAULTS.pin; S.mode = $("setMode").value; S.width = Number($("setWidth").value) || 576;
+    S.sheetUrl = $("setSheetUrl").value.trim(); S.sheetKey = $("setSheetKey").value.trim();
     saveSettings(); refreshStatic(); setPrinterUi(); $("saveNote").textContent = "Saved.";
+    syncSheet();
+  };
+  $("sheetTestBtn").onclick = async () => {
+    const url = $("setSheetUrl").value.trim(), key = $("setSheetKey").value.trim();
+    if (!url) { $("sheetNote").textContent = "Enter the web app URL first."; return; }
+    $("sheetNote").textContent = "Testing…";
+    try {
+      const j = await (await fetch(url, { method: "POST", body: JSON.stringify({ action: "ping", key, date: dateStr() }) })).json();
+      $("sheetNote").textContent = j.ok ? "Connected. Press Save settings." : "Sheet answered: " + (j.error || "error");
+    } catch (e) { $("sheetNote").textContent = "Could not reach the sheet: " + (e.message || e); }
   };
   $("setMode").onchange = () => { S.mode = $("setMode").value; saveSettings(); setPrinterUi(); autoConnect(); $("saveNote").textContent = "Print mode saved."; };
   $("connectBtn").onclick = async () => {
@@ -535,8 +601,9 @@
     tb.innerHTML = "";
     d.issued.slice().reverse().forEach(x => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${x.n}</td><td>${x.t}</td><td></td><td><button class="btn">Reprint</button></td>`;
+      tr.innerHTML = `<td>${x.n}</td><td>${x.t}</td><td></td><td></td><td><button class="btn">Reprint</button></td>`;
       tr.children[2].textContent = x.card;
+      tr.children[3].textContent = !S.sheetUrl ? "" : x.s ? "✓" : "waiting";
       tr.querySelector("button").onclick = () => printTicket(x.n, x.t);
       tb.appendChild(tr);
     });
@@ -553,7 +620,8 @@
   home();
   autoConnect();
   wake();
-  window.__kiosk = { issue, drawTicket, rasterBytes, textBytes, S };
+  syncSheet();
+  window.__kiosk = { issue, drawTicket, rasterBytes, textBytes, S, caseIdFromCard, syncSheet };
 })();
 </script>
 </body>
