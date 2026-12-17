@@ -58,12 +58,12 @@
     body > *:not(#printArea) { display:none !important; }
     html, body { background:#fff; height:auto; min-height:0; overflow:hidden; display:block; margin:0; padding:0; }
     #printArea { display:block; width:auto; margin:0; padding:2mm 3mm 0; box-sizing:border-box; page-break-after:avoid; break-after:avoid; text-align:center; color:#000; font-family: system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
-    #printArea .p-org { font-size:10pt; font-weight:700; }
-    #printArea .p-date { font-size:8pt; margin-top:0.5mm; }
-    #printArea hr { border:0; border-top:1pt solid #000; margin:1.5mm 0; }
-    #printArea .p-num { font-size:48pt; font-weight:800; line-height:1; margin:1mm 0; }
-    #printArea .p-lbl { font-size:9pt; font-weight:600; }
-    #printArea .p-foot { font-size:7.5pt; font-weight:600; margin-top:1.5mm; }
+    #printArea .p-org { font-size:11pt; font-weight:700; }
+    #printArea .p-date { font-size:7.5pt; margin-top:0.5mm; }
+    #printArea .p-lbl { font-size:8pt; font-weight:600; margin-top:3mm; }
+    #printArea .p-num { font-size:48pt; font-weight:800; line-height:1; margin:1mm 0 0; }
+    #printArea .p-nocard { display:inline-block; font-size:14pt; font-weight:800; border:2pt solid #000; padding:0.3mm 3mm; margin-top:1mm; letter-spacing:1pt; }
+    #printArea .p-foot { font-size:7.5pt; font-weight:600; margin-top:2mm; }
   }
 </style>
 <style id="pageSize" media="print">@page { size: 80mm 45mm; margin: 0; }</style>
@@ -230,11 +230,11 @@
 <canvas id="cv"></canvas>
 <div id="printArea">
   <div class="p-org" id="pOrg"></div>
-  <hr>
+  <div class="p-date" id="pDate"></div>
   <div class="p-lbl">Your Number</div>
   <div class="p-num" id="pNum"></div>
+  <div class="p-nocard" id="pNoCard">NO CARD</div>
   <div class="p-foot">Valid today only</div>
-  <div class="p-date" id="pDate"></div>
 </div>
 
 <script>
@@ -365,7 +365,7 @@
     saveDay(d);
     refreshStatic();
     $("okNum").textContent = n;
-    const printed = await printTicket(n, t);
+    const printed = await printTicket(n, t, noCardOf(card));
     if (printed) {
       $("okMsgEn").textContent = "Please take your ticket"; $("okMsgEs").textContent = "Tome su boleto"; $("okMsgKo").textContent = "번호표를 가져가세요"; $("okMsgHy").textContent = "Խնդրում ենք վերցնել ձեր տոմսը";
     } else {
@@ -399,13 +399,16 @@
   });
 
   // ---------- no card ----------
+  // "No card" tickets and numbers staff issue by hand print a NO CARD mark, so staff know to look the person up on the tablet.
+  function noCardOf(card) { return card === "NO CARD" || card === "STAFF"; }
   $("nocardBtn").onclick = () => show("s-nocard", 20000);
   $("nocardBack").onclick = home;
   $("nocardYes").onclick = () => issue("NO CARD");
 
   // ---------- ticket image ----------
-  function drawTicket(n, t) {
-    const W = Number(S.width) || 576, cv = $("cv"), H = 420;
+  // Layout (all print modes): name · date · gap · Your Number · big number · [NO CARD] · gap · Valid today only
+  function drawTicket(n, t, noCard) {
+    const W = Number(S.width) || 576, cv = $("cv"), H = 560;
     cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
@@ -413,14 +416,22 @@
     const F = 'system-ui, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
     let y = 0;
     const line = (txt, size, weight = 400, gap = 6) => { c.font = `${weight} ${size}px ${F}`; y += size + gap; c.fillText(txt, W / 2, y); };
-    line(S.org, 28, 700, 6);
-    y += 10; c.fillRect(W * 0.12, y, W * 0.76, 2); y += 2;
-    line("Your Number", 22, 600, 12);
-    let size = 160; c.font = `800 ${size}px ${F}`;
-    while (c.measureText(String(n)).width > W * 0.8 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
-    y += size * 0.9; c.fillText(String(n), W / 2, y); y += 4;
-    line("Valid today only", 22, 600, 14);
+    line(S.org, 34, 700, 6);
     line(`${dateLong()}  ${t}`, 18, 400, 6);
+    y += 22;
+    line("Your Number", 20, 600, 4);
+    let size = 170; c.font = `800 ${size}px ${F}`;
+    while (c.measureText(String(n)).width > W * 0.8 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
+    y += size * 0.9; c.fillText(String(n), W / 2, y); y += 10;
+    if (noCard) {
+      c.font = `800 34px ${F}`;
+      const bw = c.measureText("NO CARD").width + 40, bh = 48, bx = (W - bw) / 2;
+      c.fillRect(bx, y + 4, bw, bh);
+      c.fillStyle = "#fff"; c.fillText("NO CARD", W / 2, y + 4 + 37); c.fillStyle = "#000";
+      y += bh + 8;
+    }
+    y += 12;
+    line("Valid today only", 18, 600, 6);
     const usedH = Math.min(H, Math.ceil(y + 14));
     return c.getImageData(0, 0, W, usedH);
   }
@@ -448,17 +459,27 @@
     }
     return out;
   }
-  function textBytes(n, t) {
+  function textBytes(n, t, noCard) {
     const enc = s => Array.from(s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e\n]/g, "")).map(ch => ch.charCodeAt(0));
     const b = [];
     const push = (...a) => b.push(...a);
+    const size = v => push(0x1d, 0x21, v);           // GS ! : 0x00 normal, 0x11 = 2x wide and tall, 0x77 = 8x (largest)
+    const bold = on => push(0x1b, 0x45, on ? 1 : 0);  // ESC E
+    const gap = dots => push(0x1b, 0x4a, dots);        // ESC J: feed this many dots (about 8 per mm)
     push(0x1b, 0x40, 0x1b, 0x61, 0x01);              // init, center
-    // GS ! sizes: 0x11 = 2x wide and tall, 0x01 = 2x tall, 0x77 = 8x (largest)
-    push(0x1d, 0x21, 0x11, 0x1b, 0x45, 0x01, ...enc(S.org + "\n"), 0x1b, 0x45, 0x00);
-    push(0x1d, 0x21, 0x01, ...enc(`${dateLong()}  ${t}\n`));
-    push(0x1d, 0x21, 0x11, 0x1b, 0x45, 0x01, ...enc("Your Number\n"));
-    push(0x1d, 0x21, 0x77, ...enc(String(n) + "\n"));
-    push(0x1d, 0x21, 0x11, ...enc("Valid today only\n"), 0x1b, 0x45, 0x00, 0x1d, 0x21, 0x00);
+    size(0x11); bold(true); push(...enc(S.org + "\n")); bold(false);
+    gap(4);
+    size(0x00); push(...enc(`${dateLong()}  ${t}\n`));
+    gap(28);
+    bold(true); push(...enc("Your Number\n")); bold(false);
+    gap(6);
+    size(0x77); push(...enc(String(n) + "\n"));
+    if (noCard) {
+      gap(8);
+      size(0x11); bold(true); push(0x1d, 0x42, 0x01, ...enc(" NO CARD "), 0x1d, 0x42, 0x00, ...enc("\n")); bold(false);   // GS B: white on black
+    }
+    gap(16);
+    size(0x00); bold(true); push(...enc("Valid today only\n")); bold(false);
     return b;
   }
 
@@ -515,24 +536,25 @@
     const CH = 4096;
     for (let i = 0; i < u8.length; i += CH) await dev.transferOut(epOut, u8.slice(i, i + CH));
   }
-  function setPageSize() {
+  function setPageSize(noCard) {
     const mm = (Number(S.width) || 576) <= 420 ? 58 : 80;
-    $("pageSize").textContent = `@page { size: ${mm}mm 45mm; margin: 0; }`;
+    $("pageSize").textContent = `@page { size: ${mm}mm ${noCard ? 54 : 45}mm; margin: 0; }`;
   }
-  function systemPrint(n, t) {
+  function systemPrint(n, t, noCard) {
     $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${t}`; $("pNum").textContent = n;
+    $("pNoCard").style.display = noCard ? "inline-block" : "none";
     // Paper width follows the "Paper width (dots)" setting: 384 = 58 mm, 576 = 80 mm. Height is fixed and short.
-    setPageSize();
+    setPageSize(noCard);
     setTimeout(() => window.print(), 400);   // let the number show on screen first
     return true;
   }
-  async function printTicket(n, t) {
-    if (S.mode === "system") return systemPrint(n, t);
+  async function printTicket(n, t, noCard = false) {
+    if (S.mode === "system") return systemPrint(n, t, noCard);
     if (!dev || !epOut) return false;
     try {
       let bytes;
-      if (S.mode === "text") bytes = textBytes(n, t);
-      else bytes = [0x1b, 0x40, ...rasterBytes(drawTicket(n, t))];
+      if (S.mode === "text") bytes = textBytes(n, t, noCard);
+      else bytes = [0x1b, 0x40, ...rasterBytes(drawTicket(n, t, noCard))];
       bytes.push(0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x00); // feed + cut
       await send(bytes);
       return true;
@@ -585,7 +607,7 @@
   $("testBtn").onclick = async () => {
     S.mode = $("setMode").value;
     if (S.mode === "system") {
-      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0";
+      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0"; $("pNoCard").style.display = "none";
       S.width = Number($("setWidth").value) || S.width; setPageSize();
       $("printerInfo").textContent = "Opening the print window…";
       window.print();
@@ -606,7 +628,7 @@
       tr.innerHTML = `<td>${x.n}</td><td>${x.t}</td><td></td><td></td><td><button class="btn">Reprint</button></td>`;
       tr.children[2].textContent = x.card;
       tr.children[3].textContent = !S.sheetUrl ? "" : x.s ? "✓" : "waiting";
-      tr.querySelector("button").onclick = () => printTicket(x.n, x.t);
+      tr.querySelector("button").onclick = () => printTicket(x.n, x.t, noCardOf(x.card));
       tb.appendChild(tr);
     });
   }
