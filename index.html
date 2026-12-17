@@ -62,7 +62,6 @@
     #printArea .p-date { font-size:7.5pt; font-weight:400; margin-top:0.5mm; }
     #printArea .p-lbl { font-size:8pt; font-weight:600; margin-top:3mm; }
     #printArea .p-num { font-size:48pt; font-weight:800; line-height:1; margin:1mm 0 0; }
-    #printArea .p-num.inv { display:inline-block; background:#000; color:#fff; padding:0 6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .p-nocard { display:inline-block; font-size:22pt; font-weight:800; background:#000; color:#fff; border:2pt solid #000; padding:0.3mm 4mm; margin-top:1.5mm; letter-spacing:1pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #printArea .p-foot { font-size:7.5pt; font-weight:400; margin-top:2mm; padding-bottom:7mm; }   /* blank space under the last line, like the top */
   }
@@ -425,12 +424,7 @@
     line("Your Number", 20, 600, 4);
     let size = 170; c.font = `800 ${size}px ${F}`;
     while (c.measureText(String(n)).width > W * 0.7 && size > 70) { size -= 10; c.font = `800 ${size}px ${F}`; }
-    if (noCard) {   // no card: the number itself sits in a black block
-      const bw = Math.min(W, c.measureText(String(n)).width + 120), bh = size * 0.95;
-      c.fillRect((W - bw) / 2, y + 6, bw, bh);
-      c.fillStyle = "#fff"; c.fillText(String(n), W / 2, y + 6 + bh * 0.86); c.fillStyle = "#000";
-      y += bh + 16;
-    } else { y += size * 0.9; c.fillText(String(n), W / 2, y); y += 10; }
+    y += size * 0.9; c.fillText(String(n), W / 2, y); y += 10;
     if (noCard) {
       c.font = `800 60px ${F}`;
       const bw = c.measureText("NO CARD").width + 56, bh = 76, bx = (W - bw) / 2;
@@ -482,9 +476,7 @@
     bold(true); push(...enc("Your Number\n")); bold(false);                // label: small, bold
     gap(6);
     const inv = s => [0x1d, 0x42, 0x01, ...enc(s), 0x1d, 0x42, 0x00];       // GS B: white on black
-    size(0x77);                                                             // 8x is the largest text size
-    if (noCard) push(...inv(` ${n} `), 0x0a);                               // no card: the number itself is a black block
-    else push(...enc(String(n) + "\n"));
+    size(0x77); push(...enc(String(n) + "\n"));                             // 8x is the largest text size
     if (noCard) {
       gap(12);
       size(0x33); bold(true); push(...inv(" NO CARD "), 0x0a); bold(false); // 4x
@@ -554,7 +546,6 @@
   function systemPrint(n, t, noCard) {
     $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${t}`; $("pNum").textContent = n;
     $("pNoCard").style.display = noCard ? "inline-block" : "none";
-    $("pNum").classList.toggle("inv", !!noCard);
     // Paper width follows the "Paper width (dots)" setting: 384 = 58 mm, 576 = 80 mm. Height is fixed and short.
     setPageSize(noCard);
     setTimeout(() => window.print(), 400);   // let the number show on screen first
@@ -619,7 +610,7 @@
   $("testBtn").onclick = async () => {
     S.mode = $("setMode").value;
     if (S.mode === "system") {
-      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0"; $("pNoCard").style.display = "none"; $("pNum").classList.remove("inv");
+      $("pOrg").textContent = S.org; $("pDate").textContent = `${dateLong()}  ${timeNow()}`; $("pNum").textContent = "0"; $("pNoCard").style.display = "none";
       S.width = Number($("setWidth").value) || S.width; setPageSize();
       $("printerInfo").textContent = "Opening the print window…";
       window.print();
