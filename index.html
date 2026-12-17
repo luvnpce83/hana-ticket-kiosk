@@ -267,7 +267,7 @@
   }
 
   // ---------- Google Sheet copy (optional) ----------
-  // Each ticket is also sent to the pantry's Google Sheet so volunteers can tick "Served" and the Oasis extension can upload.
+  // Each ticket is also sent to the pantry's Google Sheet (one tab per year) so the Oasis extension can upload the day's list.
   // Tickets that could not be sent stay marked here and are retried every 30 seconds.
   const tkey = x => `${x.n}|${x.t}|${x.card}`;
   let sheetBusy = false, sheetErr = "";
@@ -330,7 +330,9 @@
     let sheet = "";
     if (S.sheetUrl) {
       const waiting = d.issued.filter(x => !x.s).length;
-      sheet = waiting ? ` · Sheet: ${waiting} waiting` + (sheetErr ? " (offline?)" : "") : " · Sheet: saved";
+      sheet = !d.issued.length ? " · Sheet: on (no tickets yet)"
+        : waiting ? ` · Sheet: ${waiting} waiting` + (sheetErr ? " (offline?)" : "")
+        : " · Sheet: all saved";
     }
     $("countTxt").textContent = (TEST_ALWAYS_OPEN ? "TEST COPY (always open) · " : "") + `Today: ${d.issued.length} issued` + sheet;
   }

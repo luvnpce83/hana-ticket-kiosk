@@ -10,9 +10,9 @@ Without a Google Sheet set, nothing is sent anywhere: the day's list stays only 
 
 Three parts work together:
 
-1. **Google Sheet** (`apps-script/Code.gs`). The kiosk copies each ticket (number, time, card number, Oasis case number; no names) to a tab named for the day. Volunteers tick **Served** when the person actually receives food.
+1. **Google Sheet** (`apps-script/Code.gs`). The kiosk copies each ticket (date, number, time, card number, Oasis case number; no names) to a tab for the year (for example `2026`). Everyone who got a ticket with a card is uploaded; to leave someone out, delete their row before uploading.
 2. **Kiosk**. In staff settings, under "Google Sheet (for Oasis)", enter the sheet's web app URL and key, press Test connection, then Save settings. The footer shows whether every ticket reached the sheet; tickets that could not be sent are retried every 30 seconds.
-3. **Oasis extension** (`oasis-extension/`). A Chrome extension for lafb.oasisinsight.net. After the distribution, open Oasis, press **Load today**, and **Upload**. For each ticked row with a case number it opens Barcode Mode, adds TEFAP and CFF, confirms, checks that the case's "Date of Last Assistance" is now today, and writes the time into the sheet's Uploaded column. It can be stopped and started again; rows already uploaded are skipped.
+3. **Oasis extension** (`oasis-extension/`). A Chrome extension for lafb.oasisinsight.net. After the distribution, open Oasis, press **Load today**, and **Upload**. For each of the day's rows with a case number it opens Barcode Mode, adds TEFAP and CFF, confirms, checks that the case's "Date of Last Assistance" is now today, and writes the time into the sheet's Uploaded column. It can be stopped and started again; rows already uploaded are skipped.
 
 People without a card, and new sign-ups, are not uploaded: handle them on the tablet during the distribution as usual (search, Missing ID Card, new case and ROI).
 

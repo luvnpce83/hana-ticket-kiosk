@@ -157,13 +157,13 @@
       const rows = await sheetRows(today());
       const seen = new Set();
       const ready = [];
-      rows.forEach(r => { if (r.served && r.caseId && !r.uploaded && !seen.has(r.caseId)) { seen.add(r.caseId); ready.push({ n: r.n, caseId: r.caseId }); } });
+      // Everyone who got a ticket with a card is uploaded. To leave someone out, delete their row in the sheet first.
+      rows.forEach(r => { if (r.caseId && !r.uploaded && !seen.has(r.caseId)) { seen.add(r.caseId); ready.push({ n: r.n, caseId: r.caseId }); } });
       st.loaded = {
         date: today(), ready,
         total: rows.length,
         done: rows.filter(r => r.uploaded).length,
-        byHand: rows.filter(r => r.served && !r.caseId).length,
-        notServed: rows.filter(r => !r.served && !r.uploaded).length
+        byHand: rows.filter(r => !r.caseId).length
       };
       save(); setMsg(""); render();
     } catch (e) { setMsg("Could not load the sheet: " + (e.message || e)); }
@@ -227,7 +227,7 @@
     const L = st.loaded && st.loaded.date === today() ? st.loaded : null;
     const run = st.run;
     $("sum").textContent = L
-      ? `${L.date}: ready ${L.ready.length} · already uploaded ${L.done} · served without card ${L.byHand} (tablet) · not ticked ${L.notServed}`
+      ? `${L.date}: ${L.total} tickets · ready ${L.ready.length} · already uploaded ${L.done} · no card ${L.byHand} (do on the tablet)`
       : `${today()}: press Load today.`;
     const running = !!run && !run.stopped && !run.finished;
     $("go").textContent = run && run.stopped && !run.finished ? `Continue (${run.queue.length - run.i} left)` : `Upload${L ? " " + L.ready.length : ""}`;

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Hana Pantry to Oasis",
-  "version": "0.1.0",
-  "description": "Uploads the pantry's served list (from the ticket kiosk's Google Sheet) into Oasis Insight Barcode Mode.",
+  "version": "0.2.0",
+  "description": "Uploads the pantry's ticket list (from the ticket kiosk's Google Sheet) into Oasis Insight Barcode Mode.",
   "content_scripts": [
     {
       "matches": ["https://lafb.oasisinsight.net/*"],
