@@ -5,33 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Food Bank Ticket Kiosk</title>
 <style>
-  :root { --bg:#f6f4ef; --ink:#1d1d1b; --muted:#6b6860; --ok:#1f7a4d; --warn:#b26b00; --stop:#9b2c2c; --card:#ffffff; }
+  :root { --bg:#ffffff; --ink:#000000; --muted:#5f5c55; --ok:#1a6b43; --warn:#a35f00; --stop:#9b2c2c; --card:#ffffff; }
+  /* Sizes follow the screen (vw = % of width, vh = % of height) so the kiosk fills any screen and stays readable outdoors. */
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
-  body { display:flex; flex-direction:column; user-select:none; overflow:hidden; }
-  header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; font-size:20px; color:var(--muted); }
+  body { display:flex; flex-direction:column; user-select:none; overflow:hidden; word-break:keep-all; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:6px 18px; font-size:min(2vw, 3.2vh); font-weight:600; color:var(--ink); }
   #corner { position:fixed; top:0; left:0; width:70px; height:70px; z-index:5; }
-  #org { font-weight:600; color:var(--ink); }
-  main { flex:1; display:flex; align-items:center; justify-content:center; padding:0 24px 24px; }
-  .screen { display:none; width:100%; max-width:1100px; text-align:center; }
+  #org { font-weight:800; color:var(--ink); }
+  main { flex:1; display:flex; align-items:center; justify-content:center; padding:0 14px 6px; }
+  .screen { display:none; width:100%; text-align:center; }
   .screen.on { display:block; }
-  .l1 { font-size:50px; font-weight:700; line-height:1.15; }
-  .l2 { font-size:34px; font-weight:600; line-height:1.2; margin-top:8px; }
-  .l3 { font-size:34px; font-weight:600; line-height:1.2; margin-top:8px; }
-  .small { font-size:20px; color:var(--muted); margin-top:22px; line-height:1.5; }
-  .num { font-size:190px; font-weight:800; line-height:1; margin:10px 0 6px; letter-spacing:-4px; }
-  .badge { display:inline-block; padding:8px 18px; border-radius:999px; font-size:22px; font-weight:600; color:#fff; margin-bottom:18px; }
+  .l1 { font-size:min(5.6vw, 8.6vh); font-weight:800; line-height:1.1; }
+  .l2 { font-size:min(3.9vw, 6vh); font-weight:700; line-height:1.15; margin-top:0.8vh; }
+  .l3 { font-size:min(3.9vw, 6vh); font-weight:700; line-height:1.15; margin-top:0.8vh; }
+  .small { font-size:min(2.3vw, 3.6vh); font-weight:600; color:#222; margin-top:2vh; line-height:1.35; }
+  .small span { white-space:nowrap; }   /* break lines between languages, not inside one */
+  .num { font-size:min(24vw, 32vh); font-weight:800; line-height:1; margin:1vh 0 0.6vh; letter-spacing:-4px; }
+  .badge { display:inline-block; padding:0.8vh 1.8vw; border-radius:999px; font-size:min(2.6vw, 4vh); font-weight:700; color:#fff; margin-bottom:1.6vh; }
   #s-ok .badge { background:var(--ok); }
   #s-dup .badge { background:var(--warn); }
   #s-closed .badge { background:var(--stop); }
   #s-ok .num { color:var(--ok); }
   #s-dup .num { color:var(--warn); }
-  .arrow { font-size:64px; margin-top:12px; animation:bob 1.4s ease-in-out infinite; }
+  .arrow { font-size:min(6vw, 9vh); line-height:1; margin-top:1vh; animation:bob 1.4s ease-in-out infinite; }
   @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(14px)} }
-  .btn { font-size:26px; padding:16px 28px; border-radius:14px; border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; margin:8px; }
+  .btn { font-size:min(3vw, 4.6vh); font-weight:700; padding:1.4vh 2.4vw; border-radius:16px; border:4px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; margin:1vh 0.8vw; }
   .btn.primary { background:var(--ink); color:#fff; }
-  #nocardBtn { margin-top:22px; font-size:22px; border-color:var(--muted); color:var(--muted); }
+  .btn .sub { font-size:0.75em; font-weight:600; }
+  #nocardBtn { margin-top:2.6vh; font-size:min(3.6vw, 5.6vh); font-weight:800; line-height:1.2; background:#000; color:#fff; border:4px solid #000; padding:1.6vh 3.2vw; border-radius:20px; box-shadow:0 5px 0 #777; }
   footer { padding:8px 24px; font-size:15px; color:var(--muted); display:flex; justify-content:space-between; }
   #printerDot::before { content:"●"; margin-right:6px; }
   #printerDot.ok::before { color:var(--ok); }
@@ -83,8 +86,8 @@
     <div class="l3">Խնդրում ենք սկանավորել ձեր սննդի բանկի քարտը</div>
     <div class="l3">푸드뱅크 카드를 스캔해 주세요</div>
     <div class="arrow">⬇</div>
-    <div class="small">One number per household · Un número por familia · Մեկ համար մեկ ընտանիքին · 한 가정에 번호 하나</div>
-    <button class="btn" id="nocardBtn">No card? · ¿No tiene tarjeta? · Քարտ չունե՞ք · 카드가 없으신가요?</button>
+    <div class="small"><span>One number per household</span> · <span>Un número por familia</span> · <span>Մեկ համար մեկ ընտանիքին</span> · <span>한 가정에 번호 하나</span></div>
+    <button class="btn" id="nocardBtn">No card? · ¿No tiene tarjeta?<br>Քարտ չունե՞ք · 카드가 없으신가요?</button>
   </section>
 
   <!-- before opening -->
@@ -94,7 +97,7 @@
     <div class="l2">Los números se entregan desde las <span class="openTxt"></span></div>
     <div class="l3">Համարները տրվում են ժամը <span class="openTxt"></span>-ից</div>
     <div class="l3"><span class="openTxtKo"></span>부터 번호표가 나옵니다</div>
-    <div class="small">Please come back then. · Por favor regrese a esa hora. · Խնդրում ենք վերադառնալ այդ ժամին։ · 그때 다시 와 주세요.</div>
+    <div class="small"><span>Please come back then.</span> · <span>Por favor regrese a esa hora.</span> · <span>Խնդրում ենք վերադառնալ այդ ժամին։</span> · <span>그때 다시 와 주세요.</span></div>
   </section>
 
   <!-- after closing -->
@@ -104,7 +107,7 @@
     <div class="l2">Ya no se entregan números hoy</div>
     <div class="l3">Այսօրվա համարների տրամադրումն ավարտված է</div>
     <div class="l3">오늘 번호표 배부는 끝났습니다</div>
-    <div class="small">Please see a staff member. · Hable con un miembro del personal. · Դիմեք աշխատակցին։ · 스태프에게 문의해 주세요.</div>
+    <div class="small"><span>Please see a staff member.</span> · <span>Hable con un miembro del personal.</span> · <span>Դիմեք աշխատակցին։</span> · <span>스태프에게 문의해 주세요.</span></div>
   </section>
 
   <!-- number issued -->
@@ -115,7 +118,7 @@
     <div class="l3" id="okMsgEs">Tome su boleto</div>
     <div class="l3" id="okMsgHy">Խնդրում ենք վերցնել ձեր տոմսը</div>
     <div class="l3" id="okMsgKo">번호표를 가져가세요</div>
-    <div class="small">We call 5 numbers at a time. · Llamamos 5 números a la vez. · Կանչում ենք 5 համար միանգամից։ · 5명씩 번호를 부릅니다.</div>
+    <div class="small"><span>We call 5 numbers at a time.</span> · <span>Llamamos 5 números a la vez.</span> · <span>Կանչում ենք 5 համար միանգամից։</span> · <span>5명씩 번호를 부릅니다.</span></div>
   </section>
 
   <!-- duplicate scan -->
@@ -134,8 +137,8 @@
     <div class="l3">Si tiene tarjeta, por favor escanéela.</div>
     <div class="l3">Եթե ունեք քարտ, խնդրում ենք սկանավորել այն։</div>
     <div class="l3">카드가 있으시면 카드를 스캔해 주세요.</div>
-    <div style="margin-top:36px">
-      <button class="btn primary" id="nocardYes">I have no card — get a number<br><span style="font-size:20px">No tengo tarjeta · Քարտ չունեմ · 카드가 없어요</span></button>
+    <div style="margin-top:3.5vh">
+      <button class="btn primary" id="nocardYes">I have no card — get a number<br><span class="sub">No tengo tarjeta · Քարտ չունեմ · 카드가 없어요</span></button>
       <button class="btn" id="nocardBack">Back · Volver · Հետ · 뒤로</button>
     </div>
   </section>
